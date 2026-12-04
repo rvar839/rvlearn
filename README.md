@@ -1,10 +1,24 @@
 # RV Learn
 
-Personal study app served at https://rvlearn.vibgen.com (GitHub Pages, republishes on every push to `main`).
+Live at https://rvlearn.vibgen.com
 
-- `index.html`: the whole app (markup, styles, script).
-- `seed.js`: first-run cards, used only when the `topics` table is empty.
-- Data: Supabase project `rvlearn` (ref `rfjztjhdbasdgdtzlrvj`), table `public.topics`, one row per topic with its cards in a JSON column.
-- Tapping a topic opens an endless stream of flashcards (know it / do not know), picked at random and weighted toward weak cards. The Qstream tab runs the same stream as multiple choice on the most recently opened topic. Cards with a `map` field (the Countries by map topic) are answered by typing in the Topics tab, checked letter by letter with no Enter: the first wrong letter shows the right answer, and typing it moves on. Maps of islands zoom out until neighbouring land is in view. Countries that border the highlighted one are labelled. Analytics shows mastery, accuracy, a world map coloured by how well each country is known, a 14-day activity chart and gaps. Topics and cards are added by Claude straight into Supabase; the app has no editing screens.
-- Daily answer counts live in `public.activity` (one row per day).
-- Sign-in: Supabase email and password for one fixed owner account. The passcode is not stored in this repo.
+A rapid Y / N quiz for a young child learning capital letters and counting. The whole site is one file, `index.html`, with no build step and no backend. GitHub Pages serves it from `main`.
+
+## How it plays
+
+- Pick a category on the left (a row of chips on a phone): Letters 1 to 5 (A to E, F to J, K to O, P to T, U to Z), All letters, or Numbers 1 to 6.
+- One letter or number shows at a time. Press Y if he knows it, N if not (or tap the buttons). Backspace undoes the last answer.
+- Numbers are asked as dice dots to count, not numerals.
+- A Y sends a rocket to that tile; when it lands the tile turns green with a burst of stars and the next one appears.
+- An N shows a memory helper first (a picture such as "A is for Apple", or the numeral beside the dice), then the tile turns red and comes back two cards later until it is known.
+- The round ends when every tile is green. Each category keeps its own round while the page is open.
+
+## Analytics
+
+The Analytics button opens a heat map of every letter and the numbers 1 to 6. Each tile is coloured from red (rarely known) through yellow to green (well known) by the share of first answers that were Y over the last 12 rounds it appeared in, with the gradient shown as a scale and the counts printed on the tiles.
+
+History is kept in the browser's local storage, so it stays on the device it was played on. "Clear history" on that page erases it.
+
+## History
+
+Before December 2026 this site was a flashcard app backed by Supabase (topics, Qstream, a world map). That version is in the git history up to commit 38dcf21. Its Supabase project and data were not touched when the site was replaced.
