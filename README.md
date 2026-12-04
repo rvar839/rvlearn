@@ -6,16 +6,16 @@ A rapid Y / N quiz for a young child learning capital letters and counting. The 
 
 ## How it plays
 
-- Pick a category on the left (a row of chips on a phone): Letters 1 to 5 (A to E, F to J, K to O, P to T, U to Z), All letters, or Numbers 1 to 6.
+- Pick a category on the left (a row of chips on a phone): Letters 1 to 5 (A to E, F to J, K to O, P to T, U to Z), All letters, or Numbers 0 to 6.
 - One letter or number shows at a time. Press Y if he knows it, N if not (or tap the buttons). Backspace undoes the last answer.
-- Numbers are asked as dice dots to count, not numerals.
+- Numbers are asked as dice dots to count, not numerals; 0 is a blank die.
 - A Y sends a rocket to that tile; when it lands the tile turns green with a burst of stars and the next one appears.
 - An N shows a memory helper first (a picture such as "A is for Apple", or the numeral beside the dice), then the tile turns red and comes back two cards later until it is known.
 - The round ends when every tile is green. Each category keeps its own round while the page is open.
 
 ## Analytics
 
-The Analytics button opens a heat map of every letter and the numbers 1 to 6. Each tile is coloured from red (rarely known) through yellow to green (well known) by the share of first answers that were Y over the last 12 rounds it appeared in, with the gradient shown as a scale and the counts printed on the tiles.
+The Analytics button opens a heat map of every letter and the numbers 0 to 6. Each tile is coloured from red (rarely known) through yellow to green (well known) by the share of first answers that were Y over the last 12 rounds it appeared in, with the gradient shown as a scale and the counts printed on the tiles.
 
 History is kept in the browser's local storage, so it stays on the device it was played on. "Clear history" on that page erases it.
 

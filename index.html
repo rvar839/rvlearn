@@ -146,7 +146,7 @@ var SETS=[
   {id:"l4",name:"Letters 4",icon:"P–T",items:"PQRST".split("")},
   {id:"l5",name:"Letters 5",icon:"U–Z",items:"UVWXYZ".split("")},
   {id:"all",name:"All letters",icon:"A–Z",items:"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")},
-  {id:"numbers",name:"Numbers",icon:"1–6",items:["1","2","3","4","5","6"]}
+  {id:"numbers",name:"Numbers",icon:"0–6",items:["0","1","2","3","4","5","6"]}
 ];
 var cat=SETS[0],rounds={},s=null,view="play",clearArm=false;
 /* How well each letter and number is known: for each, the first answer of each round it appeared in, newest last, as a
@@ -268,7 +268,7 @@ var L_GLYPH={
 /* ---------- analytics heat map. get(key) returns [times known, times asked] or null. Colour runs through five stops,
    the same ones as the CSS scale. ---------- */
 var L_HEAT=[[239,107,110],[242,154,74],[242,210,75],[165,214,92],[47,178,106]];
-var L_ALLL="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),L_ALLN=["1","2","3","4","5","6"];
+var L_ALLL="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),L_ALLN=["0","1","2","3","4","5","6"];
 function lheat(p){
   var x=Math.max(0,Math.min(1,p))*4,i=Math.min(3,Math.floor(x)),f=x-i,a=L_HEAT[i],b=L_HEAT[i+1];
   return "rgb("+[0,1,2].map(function(k){return Math.round(a[k]+(b[k]-a[k])*f);}).join(",")+")";
@@ -290,7 +290,7 @@ function lheatPage(get,note){
     });
     page.appendChild(h("h2",{class:"lhh",text:title}));page.appendChild(g);
   }
-  grid("Letters",L_ALLL);grid("Numbers 1 to 6",L_ALLN);
+  grid("Letters",L_ALLL);grid("Numbers 0 to 6",L_ALLN);
   worst.sort(function(a,b){return a[0]-b[0];});
   page.appendChild(!tried?h("div",{class:"lhnote",text:"Nothing yet. Play a round and the tiles fill in with colour."}):
     worst.length?h("div",{class:"lhnote"},"Practice next: ",h("b",{text:worst.slice(0,6).map(function(w){return w[1];}).join(" · ")})):
