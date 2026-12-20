@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letters and numbers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>RV Learn</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,23 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;overscroll-behavior:none}
 button{font:inherit;color:inherit;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.shell{height:100%;max-width:790px;margin:0 auto;display:flex}
+.shell{height:100%;max-width:960px;margin:0 auto;display:flex}
+.shell.wide{max-width:1240px}
+.work{flex:1;min-width:0;min-height:0;display:flex}
+/* Side menu: the sections of the site. Down the left on a wide screen, a row of tabs across the top otherwise. */
+.apps{flex:none;width:168px;padding:14px 12px 12px 16px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line)}
+.brand{font-family:var(--display);font-weight:700;font-size:19px;line-height:1.2;padding:4px 12px 10px}
+.app{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid transparent;background:transparent;cursor:pointer;text-align:left;font-weight:600;font-size:14px;line-height:1.2;color:var(--muted)}
+.app .ai{flex:none;width:26px;text-align:center;font-size:19px;line-height:1}
+.app:hover{color:var(--ink)}
+.app[aria-pressed="true"]{background:var(--surface);border-color:var(--line);color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+@media (max-width:899px){
+  .shell{flex-direction:column}
+  .apps{width:auto;flex-direction:row;gap:8px;padding:8px 16px 0;border-right:0}
+  .brand{display:none}
+  .app{flex:1;min-width:0;justify-content:center;min-height:40px;padding:6px 10px;border-color:var(--line);background:var(--surface)}
+  .app[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--accent)}
+}
 .cats{flex:none;width:140px;padding:14px 0 12px 16px;display:flex;flex-direction:column;gap:8px}
 .cat{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
 .cat .ic{font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1;color:var(--muted)}
@@ -37,7 +53,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .cat .pr{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cat[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cat[aria-pressed="true"] .ic{color:var(--accent)}
-@media (max-width:559px){.shell{flex-direction:column}.cats{width:auto;flex-direction:row;padding:10px 16px 0}.cat{flex:1;min-width:0;flex-direction:row;align-items:center;gap:8px;padding:6px 10px}.cat .ic{font-size:18px}.cat .pr{margin-left:auto}}
+@media (max-width:559px){.work{flex-direction:column}.cats{width:auto;flex-direction:row;padding:10px 16px 0}.cat{flex:1;min-width:0;flex-direction:row;align-items:center;gap:8px;padding:6px 10px}.cat .ic{font-size:18px}.cat .pr{margin-left:auto}}
 /* With seven categories the rail is compact and scrolls if it runs out of room; on a phone it is a row of chips you can swipe. */
 .cats{overflow-y:auto;gap:6px}.cat{flex:none;padding:7px 12px}.cat .ic{font-size:20px}
 @media (max-width:559px){.cats{overflow-x:auto;overflow-y:hidden;padding-bottom:4px}.cat{flex:none;flex-direction:column;align-items:flex-start;gap:0;padding:5px 11px}.cat .nm{display:none}.cat .pr{margin-left:0}.cat .ic{font-size:16px}}
@@ -128,13 +144,73 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 .big kbd{font:inherit;font-weight:700;border:1px solid currentColor;border-radius:6px;padding:0 7px;margin-right:8px;opacity:.85}
 .under{display:flex;justify-content:center;min-height:44px}
 .quiet{border:0;background:transparent;color:var(--muted);min-height:44px;padding:6px 8px;cursor:pointer;font-weight:500}
+/* ---------- World Countries ---------- */
+:root{--sea:#d9e6f2;--land:#f3f0e8;--landline:#b3ad9f;--nb:#f7dc9c;--nbline:#a8842a;--halo:rgba(255,255,255,.9)}
+@media (prefers-color-scheme: dark){:root{--sea:#0b1626;--land:#252c40;--landline:#566080;--nb:#5c4a17;--nbline:#c79e3a;--halo:rgba(14,18,32,.9)}}
+.wmsg{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted)}
+.wfb{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-height:34px;padding:2px 0 6px}
+.wsub{font-size:14px;color:var(--muted)}
+.wok{font-weight:600;color:var(--good)}
+.wans{font-family:var(--display);font-weight:700;font-size:26px;line-height:1.15;color:var(--bad)}
+.wmap{flex:1;min-height:120px;border-radius:14px;border:1px solid var(--line);background:var(--sea);overflow:hidden}
+.wmap svg,.wworld svg{display:block;width:100%;height:100%}
+.wl path{fill:var(--land);stroke:var(--landline);stroke-width:.7;stroke-linejoin:round}
+.wn path{fill:var(--nb);stroke:var(--nbline);stroke-width:1;stroke-linejoin:round}
+.wt{fill:var(--accent);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.wring{fill:none;stroke:var(--accent);stroke-width:3}
+.wtd{fill:var(--accent);stroke:var(--ink);stroke-width:1}
+.wd{stroke:var(--surface);stroke-width:1}.wd.n{fill:var(--nbline)}.wd.o{fill:var(--muted)}
+.wlb{font-family:var(--body);paint-order:stroke;stroke:var(--halo);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+.wlb.n{font-weight:600;fill:var(--ink)}
+.wlb.o{font-weight:500;fill:var(--muted);stroke-width:3px}
+.wlb.t{font-family:var(--display);font-weight:700;fill:var(--accent-ink);stroke:var(--accent);stroke-width:4px}
+.wnb{font-size:13px;line-height:1.35;color:var(--muted);padding:7px 2px 0;max-height:3.9em;overflow-y:auto}
+.wnb b{color:var(--ink);font-weight:600}
+.wform{display:flex;gap:10px;padding-top:8px}
+.win{flex:1;min-width:0;min-height:58px;padding:0 16px;border-radius:16px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;font-weight:600}
+.win::placeholder{color:var(--muted);font-weight:500}
+.win:focus{outline:none;border-color:var(--accent)}
+.win.off{border-color:var(--bad)}.win.on{border-color:var(--good)}
+.win.shake{animation:wshake .3s}
+@keyframes wshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.wgo{flex:none;padding:0 22px}
+.wdone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.wagain{font-size:14px;color:var(--muted);max-width:560px}.wagain b{color:var(--ink);font-weight:600}
+.wtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wtile{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;font-size:12px;color:var(--muted)}
+.wtile b{display:block;font-family:var(--display);font-size:22px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.wworld{flex:none;border-radius:14px;border:1px solid var(--line);background:var(--sea);overflow:hidden}
+.wworld svg{height:auto}
+.wh0{fill:var(--land);stroke:var(--landline);stroke-width:.4}
+.wh1{stroke:#141b2d;stroke-width:.4}
+.whx{fill:var(--land);stroke:var(--landline);stroke-width:.3;opacity:.55}
+.wmiss{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wmiss li,.wrr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(40px,1fr) auto;align-items:center;gap:10px;font-size:14px}
+.wmn{font-weight:600;min-width:0}.wmn small{font-weight:400;font-size:12px;color:var(--muted)}
+.wrn{font-weight:600}
+.wmb{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.wmb i{display:block;height:100%;border-radius:5px}
+.wmc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wreg{display:flex;flex-direction:column;gap:6px}
+@media (max-width:559px){.wnb{display:none}.win{min-height:50px;font-size:18px}.wgo{min-height:50px;padding:0 16px}.wans{font-size:22px}.wfb{min-height:28px;padding-bottom:4px}}
+/* A phone with its keyboard up leaves little height: drop what is not needed so the map keeps as much as it can. */
+@media (max-height:520px) and (max-width:899px){.under{display:none}.bar{min-height:30px}.wfb{min-height:0;padding-bottom:4px}.wmap{min-height:90px}.cats .pr{display:none}}
+@media (prefers-reduced-motion:reduce){.win.shake{animation:none}}
 </style>
 </head>
 <body>
-<div class="shell">
+<div class="shell" id="shell">
+<nav class="apps" id="apps" aria-label="Sections">
+  <div class="brand">RV Learn</div>
+  <button class="app" type="button" data-app="vayu" aria-pressed="true"><span class="ai" aria-hidden="true">🚀</span><span>Vayu Learn</span></button>
+  <button class="app" type="button" data-app="world" aria-pressed="false"><span class="ai" aria-hidden="true">🌍</span><span>World Countries</span></button>
+</nav>
+<div class="work">
 <nav class="cats" id="cats" aria-label="Categories"></nav>
 <main class="study" id="main"></main>
 </div>
+</div>
+<script src="world.js"></script>
 <script>
 (function(){
 "use strict";
@@ -153,6 +229,20 @@ var SETS=[
 function isNumeral(L){return /^n\d$/.test(L);}
 function lab(L){return isNumeral(L)?L.slice(1):L;}
 var cat=SETS[0],rounds={},s=null,view="play",clearArm=false;
+/* The side menu. "vayu" is this letters and numbers game; "world" is World Countries, which lives in world.js and draws
+   into the same two boxes (the category rail and the main area). While it is open this game ignores the keyboard. */
+var app="vayu";
+function setApp(a){
+  if(a===app||lbusy)return;
+  if(a==="world"&&!window.WorldCountries)return;
+  app=a;
+  try{localStorage.setItem("rv-app",a);}catch(e){}
+  Array.prototype.forEach.call(document.querySelectorAll(".app"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-app")===a?"true":"false");});
+  document.getElementById("shell").classList.toggle("wide",a==="world");
+  if(a==="world"){if(s)s.hint=null;window.WorldCountries.open(document.getElementById("cats"),document.getElementById("main"));}
+  else{window.WorldCountries.close();render();}
+}
+Array.prototype.forEach.call(document.querySelectorAll(".app"),function(b){b.addEventListener("click",function(){setApp(b.getAttribute("data-app"));});});
 /* How well each letter and number is known: for each, the first answer of each round it appeared in, newest last, as a
    string of 1s and 0s (the last 12 are kept) plus a running total. Saved in this browser, and in the page's own database
    when that is available so it follows the page to other devices. */
@@ -381,6 +471,7 @@ function undo(){
   render();
 }
 function render(){
+  if(app!=="vayu")return;
   var m=document.getElementById("main"),LETTERS=cat.items,total=LETTERS.length,done=Object.keys(s.known).length,cur=s.queue[0];
   m.textContent="";
   m.appendChild(h("div",{class:"bar"},h("div",{class:"name",text:cat.name+" · "+cat.icon}),h("div",{class:"stat",text:done+" / "+total+" green"})));
@@ -434,7 +525,7 @@ function render(){
   m.appendChild(h("div",{class:"under"},(s.hist.length||s.hint)?h("button",{class:"quiet",type:"button",text:s.hint?"Back":"Undo last",onclick:undo}):null));
 }
 document.addEventListener("keydown",function(e){
-  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(app!=="vayu"||e.metaKey||e.ctrlKey||e.altKey)return;
   var k=e.key.toLowerCase();
   if(view==="stats"){if(k==="escape"){e.preventDefault();view="play";render();}return;}
   if(e.repeat){if(k==="y"||k==="n"||k==="backspace")e.preventDefault();return;}
@@ -450,6 +541,7 @@ document.addEventListener("keydown",function(e){
 });
 try{var sv=localStorage.getItem("lq-cat");SETS.forEach(function(c){if(c.id===sv)cat=c;});}catch(e){}
 newRound();
+try{if(localStorage.getItem("rv-app")==="world")setApp("world");}catch(e){}
 })();
 </script>
 </body>
