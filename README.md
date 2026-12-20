@@ -28,7 +28,8 @@ History is kept in the browser's local storage, so it stays on the device it was
 ## World Countries
 
 - 197 countries: the 193 UN members, Vatican City, Palestine, Kosovo and Taiwan.
-- Pick a category: All countries, or one continent (Africa, Asia, Europe, North America, South America, Oceania). Each keeps its own round and progress.
+- Pick a category: All countries, one continent (Africa, Asia, Europe, North America, South America, Oceania), or Landmarks. Each keeps its own round and progress.
+- Landmarks (shown as "Top 40") is 40 oceans, seas, rivers, mountain ranges, deserts, lakes, canals and straits. They are asked in a fixed order, most worth knowing first (Pacific Ocean, Atlantic Ocean, Indian Ocean, Mediterranean Sea, Nile River and so on), with a hint saying what kind of thing it is. Countries are asked in random order.
 - One country is highlighted on a map zoomed to it. Every bordering country is coloured and labelled, other countries in view are labelled where there is room, and the bordering countries are also listed under the map. A country too small to see gets a ring around it.
 - Type the name and press Enter. Capitals, accents and punctuation do not matter, and common other names are accepted (USA, UK, DRC, Burma, Czech Republic and so on). Spelling otherwise has to be right.
 - A wrong answer (or "Show the answer") shows the name, and you have to type it before carrying on. That country comes back four cards later until it is answered correctly.
@@ -37,7 +38,9 @@ History is kept in the browser's local storage, so it stays on the device it was
 
 History and progress are kept in the browser's local storage (`wc-stats`, `wc-run`), so they stay on the device.
 
-The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth 1:50m, public domain). Borders between countries are worked out from the shapes that share an edge in that file. Tuvalu is not in the file and is shown as a point. Northern Cyprus and Somaliland are drawn as part of Cyprus and Somalia.
+The landmarks are drawn by hand in `world.js` (the `LAND` list) from rough coordinates: a river or mountain range is a line through a few points, a sea is an ellipse that only shows where there is water, a desert is an ellipse over the land. They show where the thing is, not its exact outline. To change the list or its order, edit `LAND`.
+
+The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth 1:50m, public domain). Borders between countries are worked out from the shapes that share an edge in that file. Tuvalu is not in the file and is shown as a point; the Antarctic mainland is not in the file either and is drawn from a rough outline. Northern Cyprus and Somaliland are drawn as part of Cyprus and Somalia.
 
 ## History
 

@@ -44,6 +44,8 @@ var TERR={"N. Mariana Is.":"Northern Mariana Islands","U.S. Virgin Is.":"US Virg
   "St-Barthélemy":"Saint Barthélemy","Fr. Polynesia":"French Polynesia","Fr. S. Antarctic Lands":"French Southern Lands","Faeroe Is.":"Faroe Islands","Indian Ocean Ter.":"Christmas Island",
   "Heard I. and McDonald Is.":"Heard Island","Ashmore and Cartier Is.":"","Siachen Glacier":""};
 /* Shapes the map file keeps apart that belong with a quiz country; places the file leaves out; shapes that are not borders. */
+/* The map file has no Antarctic mainland, so here is a rough coastline, west to east. */
+var ANTARCTICA=[[-180,-78],[-165,-78],[-150,-77],[-135,-74.5],[-120,-74],[-105,-74.5],[-90,-73],[-78,-73],[-70,-70],[-66,-66.5],[-61,-64],[-57,-63.3],[-59,-65.5],[-61,-69],[-61,-73],[-58,-76],[-45,-78],[-33,-77],[-25,-74.5],[-15,-72.5],[0,-70],[15,-70],[30,-69],[45,-67.5],[60,-67.5],[72,-69.5],[80,-67.5],[90,-66.5],[105,-66],[120,-66.5],[135,-66],[150,-68.5],[163,-70.5],[170,-72],[168,-77.5],[180,-78]];
 var MERGE={"N. Cyprus":"Cyprus","Somaliland":"Somalia"},POINTS={"Tuvalu":[179.2,-8.52]},NOADJ={"Siachen Glacier":1};
 var SETS=[{id:"all",ic:"All",name:"All countries"},{id:"AF",ic:"Afr",name:"Africa"},{id:"AS",ic:"Asia",name:"Asia"},{id:"EU",ic:"Eur",name:"Europe"},
   {id:"NA",ic:"N.Am",name:"North America"},{id:"SA",ic:"S.Am",name:"South America"},{id:"OC",ic:"Oce",name:"Oceania"}];
@@ -63,6 +65,64 @@ RAW.forEach(function(row){
   C[c.key]=c;QUIZ.push(c.key);
 });
 SETS.forEach(function(st){st.keys=QUIZ.filter(function(k){return st.id==="all"||C[k].rg===st.id;});});
+
+/* ---------- Top 40 landmarks: seas, rivers, mountains and so on, in the order they are asked (most worth knowing first).
+   Each has: name | what it is | other accepted names, then how to draw it, then optionally the view as [lon, lat, height in degrees].
+   Shapes, all in longitude and latitude and all approximate:
+     w  water: an ellipse [lon, lat, half-width, half-height, tilt] painted under the land, so only the sea inside it shows
+     b  water: everything between two latitudes [south, north], also under the land
+     a  land area: an ellipse painted over the land only          k  lake: an ellipse painted over the land
+     r  river and m  mountain range: a line through the points    p  a single point, ringed ---------- */
+var LAND=[
+["Pacific Ocean|ocean|Pacific",[["w",-160,0,60,50]],[-160,5,120]],
+["Atlantic Ocean|ocean|Atlantic",[["w",-42,33,26,24],["w",-28,5,14,12],["w",-14,-22,22,30]],[-30,8,125]],
+["Indian Ocean|ocean",[["w",78,-22,34,30]],[78,-15,95]],
+["Mediterranean Sea|sea|Mediterranean;The Med",[["w",15,36.5,21.5,6.3]],[15,38,26]],
+["Nile River|river|Nile;River Nile",[["r",[[33.2,.4],[31.3,2.2],[31.6,4.85],[31.6,9.5],[32.7,13.2],[32.5,15.6],[34,17.7],[33.3,19.5],[31.8,18.5],[30.95,18.05],[30.5,19.2],[31.3,21.8],[32.9,24.1],[32.7,26.2],[31.2,27.2],[31.2,30],[31.2,31.4]]]]],
+["Amazon River|river|Amazon;River Amazon",[["r",[[-75.5,-8.5],[-74.5,-5.5],[-73.25,-3.75],[-69.9,-4.2],[-64.7,-3.4],[-60,-3.1],[-54.7,-2.4],[-50.5,-.3],[-49.5,.3]]]]],
+["Himalayas|mountain range|Himalaya;Himalayan Mountains;Himalaya Mountains;The Himalayas",[["m",[[74,35.2],[77,33],[80,30.5],[83,28.8],[86.9,27.9],[89,27.8],[92,27.8],[95,28.6]]]]],
+["Sahara Desert|desert|Sahara;The Sahara",[["a",12,23,28,7.5]],[12,22,38]],
+["Mississippi River|river|Mississippi",[["r",[[-95.2,47.2],[-93.3,44.98],[-91.25,43.8],[-90.6,41.5],[-90.2,38.6],[-89.2,37],[-90.05,35.15],[-90.9,32.35],[-91.2,30.45],[-90.07,29.95],[-89.25,29.15]]]]],
+["Andes|mountain range|Andes Mountains;The Andes",[["m",[[-72.5,10.5],[-74.5,6],[-76.5,1.5],[-78.5,-2],[-78,-7],[-75.5,-12],[-71,-16],[-68.5,-20],[-68.5,-25],[-70,-30],[-70.3,-35],[-71.5,-40],[-72.8,-46],[-73.2,-50],[-70.5,-54]]]]],
+["Rocky Mountains|mountain range|Rockies;The Rockies;Rocky Mountain",[["m",[[-128,58],[-123,54],[-118,51],[-114,48],[-111,45],[-109,42.5],[-106.5,40],[-106,37.5],[-105.5,35.5]]]]],
+["Alps|mountain range|The Alps;Alps Mountains",[["m",[[6.3,44.2],[7,45.6],[8.3,46.3],[10.3,46.6],[12.2,47],[14,47.3],[15.8,47.6]]]],[11,46.5,13]],
+["Arctic Ocean|ocean|Arctic",[["b",68,90]],[10,74,32]],
+["Caribbean Sea|sea|Caribbean;The Caribbean",[["w",-74,15,13,5.5]],[-74,16,24]],
+["Yangtze River|river|Yangtze;Yangzi;Chang Jiang;Yangtse",[["r",[[92,34.3],[95.5,33.6],[97.5,32.5],[99,30],[99.9,26.9],[101.7,26.6],[104.6,28.8],[106.55,29.56],[111.3,30.7],[114.3,30.6],[116,29.7],[118.8,32.05],[121.8,31.4]]]]],
+["Ganges River|river|Ganges;Ganga;River Ganges",[["r",[[79.1,30.9],[78.15,29.95],[80.35,26.45],[81.85,25.45],[83,25.3],[85.15,25.6],[87.9,24.8],[89.8,23.8],[90.6,22.8]]]]],
+["Red Sea|sea",[["w",37.9,21.2,10.7,1.7,-60]],[38,21,26]],
+["Persian Gulf|gulf|Arabian Gulf;The Gulf",[["w",52,27,4.8,1.6,-27]],[52,27,13]],
+["Black Sea|sea",[["w",34.8,43.4,7.6,3.3]],[34.5,43.5,13]],
+["Caspian Sea|sea|Caspian",[["w",50.6,42,3.1,5.6]],[51,42,19]],
+["South China Sea|sea",[["w",114,13,7.5,9.5]],[114,13,34]],
+["Danube River|river|Danube;River Danube",[["r",[[8.5,47.95],[10,48.4],[12.1,49],[13.45,48.57],[16.37,48.2],[17.1,48.14],[19.05,47.5],[18.9,45.9],[19.85,45.25],[20.45,44.82],[22.5,44.65],[22.9,44],[25.95,43.85],[27.25,44.1],[28,44.35],[28.05,45.43],[29.65,45.2]]]]],
+["Gulf of Mexico|gulf|Gulf of America",[["w",-90,25,7.6,4.6]],[-90,25,22]],
+["Great Lakes|group of lakes|The Great Lakes",[["k",-87.8,47.6,3.6,.9],["k",-87,44,.9,2.2],["k",-82.3,44.7,1.3,1.5],["k",-81.2,42.2,2,.45,20],["k",-77.8,43.65,1.5,.4,5]],[-84,45,15]],
+["Congo River|river|Congo;River Congo;Zaire River",[["r",[[25.85,-9.2],[27,-5.4],[25.9,-2.95],[25.2,.5],[22.5,2.2],[18.25,.05],[16.2,-2.15],[15.3,-4.3],[13.45,-5.82],[12.4,-6.05]]]]],
+["Southern Ocean|ocean|Antarctic Ocean",[["b",-90,-60]],[20,-66,46]],
+["Ural Mountains|mountain range|Urals;The Urals;Ural",[["m",[[60,51.5],[58.8,54],[59.5,57],[59.2,60],[60,63],[63.5,66.5],[66,68]]]]],
+["Gobi Desert|desert|Gobi;The Gobi",[["a",104,43,9,3.2]],[104,43,20]],
+["Arabian Sea|sea",[["w",64,16,9,8]],[64,17,30]],
+["Bay of Bengal|bay",[["w",88.5,14.5,7,7.5]],[88.5,15,28]],
+["Suez Canal|canal|Suez",[["r",[[32.31,31.26],[32.3,30.6],[32.56,29.93]]],["p",32.35,30.6]],[32.4,30.4,8]],
+["Panama Canal|canal",[["r",[[-79.92,9.38],[-79.7,9.1],[-79.55,8.93]]],["p",-79.72,9.12]],[-79.7,9,7]],
+["Strait of Hormuz|strait|Hormuz;Hormuz Strait",[["p",56.4,26.6]],[56,26.5,10]],
+["Strait of Gibraltar|strait|Gibraltar Strait;Straits of Gibraltar",[["p",-5.6,35.95]],[-5.6,36,8]],
+["Strait of Malacca|strait|Malacca Strait;Straits of Malacca;Malacca",[["w",100.9,3.4,3.6,.9,-40]],[101,3.5,13]],
+["Indus River|river|Indus;River Indus",[["r",[[81.3,31.2],[79.5,32.7],[77.6,34.15],[75.6,35.3],[74.6,35.75],[72.9,34.7],[72.25,33.9],[71.5,32.9],[70.9,31.8],[70.5,29.5],[69.7,28.4],[68.85,27.7],[68,26.4],[68.37,25.4],[67.5,24]]]]],
+["Mekong River|river|Mekong;River Mekong",[["r",[[94.6,33.2],[97.2,31.1],[99.1,27.5],[100.8,22],[100.1,20.3],[102.15,19.9],[102.6,17.97],[104.75,17.4],[104.75,16.55],[105.8,15.1],[106,13.5],[104.93,11.56],[106.6,9.8]]]]],
+["Rhine River|river|Rhine;River Rhine",[["r",[[9.5,46.85],[9.5,47.6],[7.6,47.56],[7.8,48.6],[8.45,49.5],[8.27,50],[7.6,50.36],[6.96,50.94],[6.75,51.43],[6,51.87],[4.48,51.92],[4.05,51.98]]]],[7,49.5,11]],
+["Lake Victoria|lake|Victoria",[["k",33,-1,1.4,1.4]],[33,-1,12]],
+["Mount Everest|mountain|Everest;Mt Everest",[["p",86.925,27.988]],[86.9,28,11]]
+];
+var FEAT={},LKEYS=[];
+LAND.forEach(function(row,i){
+  var f=row[0].split("|"),key="f:"+f[0],c={key:key,name:f[0],kind:f[1],label:f[0],acc:{},feat:true,rank:i+1};
+  c.acc[norm(f[0])]=1;(f[2]?f[2].split(";"):[]).forEach(function(a){c.acc[norm(a)]=1;});
+  C[key]=c;FEAT[key]={shapes:row[1],v:row[2]||null};LKEYS.push(key);
+});
+SETS.push({id:"LM",ic:"Top 40",name:"Landmarks",keys:LKEYS,ranked:true});
+var ALLKEYS=QUIZ.concat(LKEYS);
 
 function h(tag,attrs){
   var el=document.createElement(tag),i,k;
@@ -85,14 +145,18 @@ function ent(key){
   if(!ENT[key]){var c=C[key];ENT[key]={key:key,polys:[],adj:{},quiz:!!c,name:c?c.name:key,label:c?c.label:(TERR[key]!==undefined?TERR[key]:key)};ORDER.push(key);}
   return ENT[key];
 }
+/* Measurements of one shape. A few shapes in the map file (the Russian mainland, a Fijian island) run across the date
+   line, where longitude flips from 180 to -180; they are measured with the western half moved 360 degrees east. */
 function mkPoly(rings){
-  var e=rings[0],n=e.length,a=0,cx=0,cy=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,i;
+  var e=rings[0],n=e.length,a=0,cx=0,cy=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,i,cross=false,polar=false;
+  for(i=0;i<n;i++){if(e[i][1]<-85)polar=true;if(Math.abs(e[i][0]-e[(i+1)%n][0])>180)cross=true;}
+  if(cross&&!polar)e=e.map(function(p){return p[0]<0?[p[0]+360,p[1]]:p;});
   for(i=0;i<n;i++){
     var p=e[i],q=e[(i+1)%n],f=p[0]*q[1]-q[0]*p[1];a+=f;cx+=(p[0]+q[0])*f;cy+=(p[1]+q[1])*f;
     if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];
   }
   if(Math.abs(a)<1e-9){cx=(x0+x1)/2;cy=(y0+y1)/2;}else{cx/=3*a;cy/=3*a;}
-  return {rings:rings,x0:x0,x1:x1,y0:y0,y1:y1,cx:cx,cy:cy,area:Math.abs(a)/2*Math.cos(cy*RAD)};
+  return {rings:rings,x0:x0,x1:x1,y0:y0,y1:y1,cx:cross&&!polar?wrap(cx):cx,cy:cy,area:Math.abs(a)/2*Math.cos(cy*RAD)};
 }
 function build(t){
   var tr=t.transform,sx=tr.scale[0],sy=tr.scale[1],tx=tr.translate[0],ty=tr.translate[1],owners={};
@@ -120,6 +184,10 @@ function build(t){
     for(var a=0;a<o.length;a++)for(var b=a+1;b<o.length;b++){ENT[o[a]].adj[o[b]]=1;ENT[o[b]].adj[o[a]]=1;}
   });
   Object.keys(POINTS).forEach(function(k){ent(k).pt=POINTS[k];});
+  if(ENT.Antarctica){
+    ENT.Antarctica.polys=ENT.Antarctica.polys.filter(function(p){return p.y1>-89;});
+    ENT.Antarctica.polys.push(mkPoly([ANTARCTICA.concat([[180,-89.9],[-180,-89.9]])]));
+  }
   ORDER.forEach(function(k){
     var e=ENT[k];e.big=null;e.polys.forEach(function(p){if(!e.big||p.area>e.big.area)e.big=p;});
     e.c=e.big?[e.big.cx,e.big.cy]:e.pt;
@@ -158,6 +226,7 @@ function mkView(lon0,latC,vh,W,H){
 }
 function seen(p,P){
   if(p.y0>P.latTop||p.y1<P.latBot)return false;
+  if(p.x1-p.x0>=359)return true;
   var a=wrap(p.x0-P.lon0),b=wrap(p.x1-P.lon0);
   return !(a<=b&&(b*P.k<-P.vw/2||a*P.k>P.vw/2));
 }
@@ -194,7 +263,12 @@ function pathFor(e,P){
       var ring=p.rings[j],s="",px=0,py=0,prx=null,n=0;
       for(r=0;r<ring.length;r++){
         var rx=wrap(ring[r][0]-P.lon0);
-        if(prx!==null&&Math.abs(rx-prx)>180){bad=true;break;}
+        if(prx!==null&&Math.abs(rx-prx)>180){
+          /* A shape that jumps across the back of the globe is left out, except Antarctica, which is closed off along the pole. */
+          if(p.y0>-85){bad=true;break;}
+          var yb=((P.latTop+90)*P.S).toFixed(1),sg=prx>0?1:-1;
+          s+="L"+((sg*180*P.k+P.vw/2)*P.S).toFixed(1)+" "+yb+"L"+((-sg*180*P.k+P.vw/2)*P.S).toFixed(1)+" "+yb;
+        }
         prx=rx;
         var x=(rx*P.k+P.vw/2)*P.S,y=(P.latTop-ring[r][1])*P.S;
         if(n&&Math.abs(x-px)<.4&&Math.abs(y-py)<.4)continue;
@@ -205,6 +279,54 @@ function pathFor(e,P){
     if(!bad)d+=pd;
   }
   return d;
+}
+
+/* ---------- landmarks ---------- */
+function ellipse(sh,P){
+  var cx=sh[1],cy=sh[2],k=Math.cos(cy*RAD),a=(sh[5]||0)*RAD,d="",i;
+  for(i=0;i<48;i++){
+    var t=i/48*2*Math.PI,X=sh[3]*k*Math.cos(t),Y=sh[4]*Math.sin(t),q=pt([cx+(X*Math.cos(a)-Y*Math.sin(a))/k,cy+X*Math.sin(a)+Y*Math.cos(a)],P);
+    d+=(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1);
+  }
+  return d+"Z";
+}
+function featView(F,W,H){
+  if(F.v)return mkView(F.v[0],F.v[1],F.v[2],W,H);
+  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  F.shapes.forEach(function(sh){
+    (sh[0]==="r"||sh[0]==="m"?sh[1]:[[sh[1]-(sh[3]||0),sh[2]-(sh[4]||0)],[sh[1]+(sh[3]||0),sh[2]+(sh[4]||0)]]).forEach(function(q){
+      if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];
+    });
+  });
+  var latC=(y0+y1)/2;
+  return mkView((x0+x1)/2,latC,Math.max((y1-y0)*1.5,(x1-x0)*Math.cos(latC*RAD)*1.5/(W/H),6),W,H);
+}
+/* Returns the drawing in two layers (under the land, over the land), where the "?" goes, and spots for labels to keep off. */
+function featDraw(F,P){
+  var under="",over="",anchor=null,r=0,avoid=[];
+  F.shapes.forEach(function(sh){
+    var t=sh[0],q,i;
+    if(t==="w"){under+='<path class="fw" d="'+ellipse(sh,P)+'"/>';if(!anchor)anchor=pt([sh[1],sh[2]],P);}
+    else if(t==="b"){
+      var ya=Math.max(0,(P.latTop-sh[2])*P.S),yb=Math.min(P.H,(P.latTop-sh[1])*P.S);
+      under+='<rect class="fw" x="0" width="'+P.W+'" y="'+ya.toFixed(1)+'" height="'+Math.max(0,yb-ya).toFixed(1)+'"/>';
+      if(!anchor)anchor=[P.W/2,Math.min(P.H-30,Math.max(30,(ya+yb)/2))];
+    }
+    else if(t==="a"||t==="k"){over+='<path class="'+(t==="a"?"fa":"fk")+'"'+(t==="a"?' clip-path="url(#wclip)"':'')+' d="'+ellipse(sh,P)+'"/>';if(!anchor)anchor=pt([sh[1],sh[2]],P);}
+    else if(t==="r"||t==="m"){
+      var ps=sh[1].map(function(c){return pt(c,P);}),d="M"+ps[0][0].toFixed(1)+" "+ps[0][1].toFixed(1);
+      for(i=1;i<ps.length-1;i++)d+="Q"+ps[i][0].toFixed(1)+" "+ps[i][1].toFixed(1)+" "+((ps[i][0]+ps[i+1][0])/2).toFixed(1)+" "+((ps[i][1]+ps[i+1][1])/2).toFixed(1);
+      q=ps[ps.length-1];d+="L"+q[0].toFixed(1)+" "+q[1].toFixed(1);
+      over+=t==="r"?'<path class="frh" d="'+d+'"/><path class="fr" d="'+d+'"/>':'<path class="fm" d="'+d+'"/><path class="fmc" d="'+d+'"/>';
+      ps.forEach(function(c,n){
+        avoid.push({x0:c[0]-7,y0:c[1]-7,x1:c[0]+7,y1:c[1]+7});
+        if(n){var o=ps[n-1];avoid.push({x0:(c[0]+o[0])/2-7,y0:(c[1]+o[1])/2-7,x1:(c[0]+o[0])/2+7,y1:(c[1]+o[1])/2+7});}
+      });
+      if(!anchor){anchor=ps[Math.floor(ps.length/2)];r=t==="m"?9:6;}
+    }
+    else if(t==="p"){q=pt([sh[1],sh[2]],P);over+='<circle class="wring" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="13"/><circle class="wtd" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="3"/>';anchor=q;r=15;avoid.push({x0:q[0]-14,y0:q[1]-14,x1:q[0]+14,y1:q[1]+14});}
+  });
+  return {under:under,over:over,anchor:anchor,r:r,avoid:avoid};
 }
 
 /* ---------- labels ----------
@@ -226,10 +348,10 @@ function wrapText(t,fs,wt,maxW){
 }
 function drawMap(box,key,reveal){
   var W=Math.max(240,Math.round(box.clientWidth)),H=Math.max(120,Math.round(box.clientHeight));
-  var e=ENT[key],P=viewFor(e,W,H),vis=[],ti=-1,i;
+  var F=FEAT[key]||null,e=F?null:ENT[key],adj=e?e.adj:{},P=F?featView(F,W,H):viewFor(e,W,H),vis=[],ti=-1,i;
   ORDER.forEach(function(k){
     var x=ENT[k],d=pathFor(x,P),c=pt(x.c,P),inside=c[0]>=0&&c[0]<=W&&c[1]>=0&&c[1]<=H;
-    if(d||(x===e)||(x.pt&&inside)){if(x===e)ti=vis.length;vis.push({e:x,d:d,c:c,inside:inside});}
+    if(d||x===e||(x.pt&&inside)){if(x===e)ti=vis.length;vis.push({e:x,d:d,c:c,inside:inside});}
   });
   var cell=3,AX=2.2,gw=Math.ceil(W/(cell*AX)),gh=Math.ceil(H/cell),N=gw*gh,id=new Int16Array(N),dist=new Float32Array(N);
   var cv=document.createElement("canvas");cv.width=gw;cv.height=gh;
@@ -286,8 +408,11 @@ function drawMap(box,key,reveal){
     return true;
   }
   function roomOf(n){return cnt[n]>=6&&mx[n]>=1.5;}
-  var tv=vis[ti],tiny=!tv.d||cnt[ti]<14,tlabel=reveal?e.label:"?";
-  if(tiny){
+  var tv=F?null:vis[ti],tiny=!F&&(!tv.d||cnt[ti]<14),tlabel=reveal?C[key].label:"?",fd=F?featDraw(F,P):null;
+  if(F){
+    fd.avoid.forEach(function(b){placed.push(b);});
+    place(tlabel,"t",reveal?fN+1.5:fN+8,700,fd.anchor[0],fd.anchor[1],true,fd.r,0,true);
+  }else if(tiny){
     place(tlabel,"t",reveal?fN+1.5:fN+6,700,tv.c[0],tv.c[1],true,15,0,true);
   }else{
     place(tlabel,"t",reveal?fN+1.5:fN+8,700,bx[ti],by[ti],true,0,2*mx[ti]*cell*AX,true);
@@ -295,7 +420,7 @@ function drawMap(box,key,reveal){
   var nbs=[],others=[];
   vis.forEach(function(v2,n){
     if(n===ti||!v2.e.label)return;
-    (e.adj[v2.e.key]?nbs:others).push(n);
+    (adj[v2.e.key]?nbs:others).push(n);
   });
   nbs.sort(function(a,b){return mx[b]-mx[a];});
   nbs.forEach(function(n){
@@ -306,7 +431,7 @@ function drawMap(box,key,reveal){
   });
   others.forEach(function(n){var v2=vis[n],ax=roomOf(n)?bx[n]:v2.c[0],ay=roomOf(n)?by[n]:v2.c[1];v2.far=Math.pow(ax-W/2,2)+Math.pow(ay-H/2,2);});
   others.sort(function(a,b){return vis[a].far-vis[b].far;});
-  var shown=0,most=low?0:24;
+  var shown=0,most=low?(F?8:0):F?40:24;
   others.forEach(function(n){
     if(shown>=most)return;
     var v2=vis[n],lw=textW(v2.e.label,fO,500);
@@ -320,12 +445,18 @@ function drawMap(box,key,reveal){
       if(place(v2.e.label,"o",fO,500,qx,qy,false,3,0)){dots.push([qx,qy,"o"]);shown++;}
     }
   });
-  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Map with one country highlighted"><g class="wl">';
-  vis.forEach(function(v2,n){if(v2.d&&n!==ti&&!e.adj[v2.e.key])s+='<path d="'+v2.d+'"/>';});
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Map with one '+(F?"feature":"country")+' highlighted">';
+  if(F){
+    var all="";vis.forEach(function(v2){all+=v2.d;});
+    s+='<clipPath id="wclip"><path d="'+all+'"/></clipPath><g class="fwg">'+fd.under+'</g>';
+  }
+  s+='<g class="wl">';
+  vis.forEach(function(v2,n){if(v2.d&&n!==ti&&!adj[v2.e.key])s+='<path d="'+v2.d+'"/>';});
   s+='</g><g class="wn">';
-  vis.forEach(function(v2,n){if(v2.d&&n!==ti&&e.adj[v2.e.key])s+='<path d="'+v2.d+'"/>';});
+  vis.forEach(function(v2,n){if(v2.d&&n!==ti&&adj[v2.e.key])s+='<path d="'+v2.d+'"/>';});
   s+='</g>';
-  if(tv.d)s+='<path class="wt" fill-rule="evenodd" d="'+tv.d+'"/>';
+  if(F)s+=fd.over;
+  if(tv&&tv.d)s+='<path class="wt" fill-rule="evenodd" d="'+tv.d+'"/>';
   if(tiny)s+='<circle class="wring" cx="'+tv.c[0].toFixed(1)+'" cy="'+tv.c[1].toFixed(1)+'" r="13"/>'+(tv.d?'':'<circle class="wtd" cx="'+tv.c[0].toFixed(1)+'" cy="'+tv.c[1].toFixed(1)+'" r="3.5"/>');
   dots.forEach(function(dt){s+='<circle class="wd '+dt[2]+'" cx="'+dt[0].toFixed(1)+'" cy="'+dt[1].toFixed(1)+'" r="'+(dt[2]==="n"?3.5:2.5)+'"/>';});
   labels.forEach(function(l){
@@ -367,7 +498,7 @@ function saveRuns(){
   Object.keys(runs).forEach(function(k){var r=runs[k];o[k]={q:r.queue,d:Object.keys(r.done),m:Object.keys(r.missed),s:r.start,e:r.end};});
   try{localStorage.setItem(LS_RUN,JSON.stringify(o));}catch(e){}
 }
-function fresh(){return {queue:shuffle(set.keys),done:{},missed:{},start:0,end:0};}
+function fresh(){return {queue:set.ranked?set.keys.slice():shuffle(set.keys),done:{},missed:{},start:0,end:0};}
 function run(){return runs[set.id]||(runs[set.id]=fresh());}
 /* Only the first answer to a country in a round counts towards its history, the same rule as Vayu Learn. */
 function record(k,ok,wrong){
@@ -427,7 +558,7 @@ function render(){
   var r=run(),total=set.keys.length,done=count(r.done),miss=count(r.missed),k=r.queue[0];
   m.appendChild(bar("World Countries · "+set.name,done+" / "+total+" done"+(miss?" · "+miss+" missed":"")));
   var mb=h("i");mb.style.width=(100*done/total)+"%";
-  m.appendChild(h("div",{class:"smeter",role:"img","aria-label":done+" of "+total+" countries done"},mb));
+  m.appendChild(h("div",{class:"smeter",role:"img","aria-label":done+" of "+total+" done"},mb));
   if(!k){
     var again=set.keys.filter(function(x){return r.missed[x];}).map(function(x){return C[x].name;}).sort(),secs=Math.max(1,Math.round((r.end-r.start)/1000));
     m.appendChild(h("div",{class:"wdone"},
@@ -438,17 +569,20 @@ function render(){
     m.appendChild(h("div",{class:"actions one"},h("button",{class:"big yes",type:"button",text:"Go again",onclick:restart})));
     return;
   }
-  var c=C[k],e=ENT[k],fix=phase==="fix";
+  var c=C[k],e=c.feat?null:ENT[k],fix=phase==="fix",ask=c.feat?"What is highlighted?":"Which country is highlighted?";
   m.appendChild(fix?h("div",{class:"wfb bad",role:"status"},h("span",{class:"wans",text:c.name}),
       h("span",{class:"wsub",text:(typed?"You typed “"+typed+"”. ":"")+"Type the name to carry on."})):
     h("div",{class:"wfb"+(last?" ok":""),role:"status"},last?h("span",{class:"wok",text:"✓ "+C[last.key].name}):null,
-      h("span",{class:"wsub",text:r.missed[k]?"Back again: which country is highlighted?":"Which country is highlighted?"})));
+      h("span",{class:"wsub",text:(r.missed[k]?"Back again. ":"")+ask+(c.feat?" (number "+c.rank+" of "+total+")":"")})));
   mapBox=h("div",{class:"wmap"});mapKey=k;mapReveal=fix;
   m.appendChild(mapBox);
-  var nb=Object.keys(e.adj).map(function(x){return ENT[x].label;}).filter(Boolean).sort();
-  m.appendChild(h("div",{class:"wnb"},h("b",{text:nb.length?"Borders: ":"No land borders"}),nb.join(" · ")));
+  if(c.feat)m.appendChild(h("div",{class:"wnb"},h("b",{text:"Hint: "}),"it is "+(/^[aeiou]/.test(c.kind)?"an ":"a ")+c.kind+"."));
+  else{
+    var nb=Object.keys(e.adj).map(function(x){return ENT[x].label;}).filter(Boolean).sort();
+    m.appendChild(h("div",{class:"wnb"},h("b",{text:nb.length?"Borders: ":"No land borders"}),nb.join(" · ")));
+  }
   var inp=h("input",{class:"win",id:"wcin",type:"text",autocomplete:"off",autocorrect:"off",autocapitalize:"words",spellcheck:"false",enterkeyhint:"go",
-    "aria-label":fix?"Type "+c.name:"Country name",placeholder:fix?"Type "+c.name:"Type the country"});
+    "aria-label":fix?"Type "+c.name:"Your answer",placeholder:fix?"Type "+c.name:c.feat?"Type the name":"Type the country"});
   inp.addEventListener("input",function(){
     inp.classList.remove("shake");
     if(!fix)return;
@@ -491,9 +625,9 @@ function worldMap(box){
 function renderStats(m){
   m.appendChild(bar("World Countries · Analytics","How well you know each one"));
   var page=h("div",{class:"lhpage"}),tried=0,asked=0,missed=0,rows=[];
-  QUIZ.forEach(function(k){var s=stats[k];if(!s)return;tried++;asked+=s.t;missed+=s.m;if(s.m)rows.push([k,s]);});
+  ALLKEYS.forEach(function(k){var s=stats[k];if(!s)return;tried++;asked+=s.t;missed+=s.m;if(s.m)rows.push([k,s]);});
   page.appendChild(h("div",{class:"wtiles"},
-    h("div",{class:"wtile"},h("b",{text:tried+" / "+QUIZ.length}),"countries tried"),
+    h("div",{class:"wtile"},h("b",{text:tried+" / "+ALLKEYS.length}),"tried (countries and landmarks)"),
     h("div",{class:"wtile"},h("b",{text:asked?Math.round(100*(asked-missed)/asked)+"%":"–"}),"right first time"),
     h("div",{class:"wtile"},h("b",{text:String(missed)}),"misses in all")));
   var mapEl=h("div",{class:"wworld"});page.appendChild(mapEl);
@@ -503,7 +637,7 @@ function renderStats(m){
     h("div",{class:"lhnone"},h("i"),"Not tried yet")));
   page.appendChild(h("h2",{class:"lhh",text:"Most often missed"}));
   rows.sort(function(a,b){return b[1].m-a[1].m||b[1].m/b[1].t-a[1].m/a[1].t||(C[a[0]].name<C[b[0]].name?-1:1);});
-  if(!rows.length)page.appendChild(h("div",{class:"lhnote",text:tried?"No misses so far.":"Nothing yet. Answer a few countries and they show up here."}));
+  if(!rows.length)page.appendChild(h("div",{class:"lhnote",text:tried?"No misses so far.":"Nothing yet. Answer a few and they show up here."}));
   else{
     var list=h("ol",{class:"wmiss"}),top=rows[0][1].m;
     rows.slice(0,25).forEach(function(rw){
@@ -516,7 +650,7 @@ function renderStats(m){
     page.appendChild(list);
     if(rows.length>25)page.appendChild(h("div",{class:"lhnote",text:"And "+(rows.length-25)+" more with at least one miss."}));
   }
-  page.appendChild(h("h2",{class:"lhh",text:"By region"}));
+  page.appendChild(h("h2",{class:"lhh",text:"By category"}));
   var reg=h("div",{class:"wreg"});
   SETS.slice(1).forEach(function(st){
     var t=0,a=0,ms=0;
@@ -526,7 +660,7 @@ function renderStats(m){
       h("span",{class:"wmc",text:p===null?"not tried":Math.round(100*p)+"% right · "+t+" of "+st.keys.length+" tried"})));
   });
   page.appendChild(reg);
-  page.appendChild(h("div",{class:"lhnote",text:"Only the first answer to a country in a round is counted. The map colour uses the last 12 rounds each country came up in."}));
+  page.appendChild(h("div",{class:"lhnote",text:"Only the first answer in a round is counted. The map shows countries only, coloured by the last 12 rounds each came up in."}));
   if(count(stats))page.appendChild(h("div",{class:"under"},h("button",{class:"quiet",type:"button",text:clearArm?"Tap again to erase all history":"Clear history",onclick:clearStats})));
   m.appendChild(page);
   mapBox=mapEl;mapKey=null;
@@ -572,8 +706,10 @@ window.WorldCountries={
   },
   /* For checking the map by hand in the console: WorldCountries.show("Chad") */
   show:function(name){
-    var k=null,n=norm(name);QUIZ.forEach(function(q){if(C[q].acc[n])k=q;});
+    var k=null,n=norm(name);ALLKEYS.forEach(function(q){if(!k&&C[q].acc[n]&&(C[q].feat||C[q].name===name||!C["f:"+name]))k=q;});
+    if(C["f:"+name])k="f:"+name;
     if(!k||!READY||!isOpen)return false;
+    if(C[k].feat)set=SETS[SETS.length-1];else if(set.ranked)set=SETS[0];
     var r=run();r.queue=[k].concat(r.queue.filter(function(q){return q!==k;}));delete r.done[k];
     view="play";phase="ask";typed="";last=null;render();return true;
   },
