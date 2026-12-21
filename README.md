@@ -2,12 +2,13 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has two sections, picked from the side menu (a row of two tabs on a narrow screen):
+The site has three sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
+3. **CDIP Top 100**: read a definition and type the term, for the AHIMA CDIP exam.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries) and `countries-50m.json` (the map).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map) and `cdip.js` (CDIP Top 100).
 
 ## Vayu Learn: how it plays
 
@@ -41,6 +42,18 @@ History and progress are kept in the browser's local storage (`wc-stats`, `wc-ru
 The landmarks are drawn by hand in `world.js` (the `LAND` list) from rough coordinates: a river or mountain range is a line through a few points, a sea is an ellipse that only shows where there is water, a desert is an ellipse over the land. They show where the thing is, not its exact outline. To change the list or its order, edit `LAND`.
 
 The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth 1:50m, public domain). Borders between countries are worked out from the shapes that share an edge in that file. Tuvalu is not in the file and is shown as a point; the Antarctic mainland is not in the file either and is drawn from a rough outline. Northern Cyprus and Somaliland are drawn as part of Cyprus and Somalia.
+
+## CDIP Top 100
+
+- One hundred terms for the CDIP exam, twenty from each of the five exam domains: Clinical Coding Practice, Education & Leadership Development, Record Review & Document Clarification, CDI Metrics & Statistics, and Compliance.
+- Each card shows a short definition, the term's domain and rank, and the shape of the answer (an abbreviation of so many letters, or a number of words). Type the term and press Enter.
+- Capitals and punctuation do not matter, and the abbreviation and the full name are both accepted (MCC or Major Complication or Comorbidity; FCA or False Claims Act), along with common other names.
+- A wrong answer (or "Show the answer") shows the term, and you have to type it before carrying on. It comes back four cards later until it is answered correctly.
+- Categories: All 100, or one domain (D1 to D5). Terms are asked in rank order; "Order: ranked / shuffled" under the box switches to a shuffled order.
+- The ranking: within a domain, terms are in the order listed in `cdip.js`. The overall 1 to 100 order divides each term's rank within its domain by that domain's share of the exam, so the top terms of the heavier domains (3, then 2, 5, 1, 4) come first.
+- Analytics is split by the five domains, weakest first: each shows the share right first time and a tile for each of its twenty terms coloured red to green, followed by a list of the terms missed most often.
+
+History and progress are kept in the browser's local storage (`cd-stats`, `cd-run`). The terms and definitions are in the `TERMS` list in `cdip.js`; they were written from a CDIP study outline and glossary, not from AHIMA material, and rules change each fiscal year.
 
 ## History
 
