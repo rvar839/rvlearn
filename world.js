@@ -48,7 +48,8 @@ var TERR={"N. Mariana Is.":"Northern Mariana Islands","U.S. Virgin Is.":"US Virg
 var ANTARCTICA=[[-180,-78],[-165,-78],[-150,-77],[-135,-74.5],[-120,-74],[-105,-74.5],[-90,-73],[-78,-73],[-70,-70],[-66,-66.5],[-61,-64],[-57,-63.3],[-59,-65.5],[-61,-69],[-61,-73],[-58,-76],[-45,-78],[-33,-77],[-25,-74.5],[-15,-72.5],[0,-70],[15,-70],[30,-69],[45,-67.5],[60,-67.5],[72,-69.5],[80,-67.5],[90,-66.5],[105,-66],[120,-66.5],[135,-66],[150,-68.5],[163,-70.5],[170,-72],[168,-77.5],[180,-78]];
 var MERGE={"N. Cyprus":"Cyprus","Somaliland":"Somalia"},POINTS={"Tuvalu":[179.2,-8.52]},NOADJ={"Siachen Glacier":1};
 var SETS=[{id:"all",ic:"All",name:"All countries"},{id:"AF",ic:"Afr",name:"Africa"},{id:"AS",ic:"Asia",name:"Asia"},{id:"EU",ic:"Eur",name:"Europe"},
-  {id:"NA",ic:"N.Am",name:"North America"},{id:"SA",ic:"S.Am",name:"South America"},{id:"OC",ic:"Oce",name:"Oceania"}];
+  {id:"NA",ic:"N.Am",name:"North America"},{id:"SA",ic:"S.Am",name:"South America"},{id:"OC",ic:"Oce",name:"Oceania"},
+  {id:"WK",ic:"Weak",name:"Weakest 50",dyn:true}];
 var LS_STATS="wc-stats",LS_RUN="wc-run",LS_SET="wc-set",RAD=Math.PI/180,AGAIN=4;
 
 function norm(v){
@@ -64,7 +65,7 @@ RAW.forEach(function(row){
   (f[3]?f[3].split(";"):[]).forEach(function(a){c.acc[norm(a)]=1;});
   C[c.key]=c;QUIZ.push(c.key);
 });
-SETS.forEach(function(st){st.keys=QUIZ.filter(function(k){return st.id==="all"||C[k].rg===st.id;});});
+SETS.forEach(function(st){st.keys=st.dyn?[]:QUIZ.filter(function(k){return st.id==="all"||C[k].rg===st.id;});});
 
 /* ---------- Top 40 landmarks: seas, rivers, mountains and so on, in the order they are asked (most worth knowing first).
    Each has: name | what it is | other accepted names, then how to draw it, then optionally the view as [lon, lat, height in degrees].
@@ -482,11 +483,12 @@ try{
   SETS.forEach(function(st){
     var r=rr&&rr[st.id];if(!r||!Array.isArray(r.q)||!Array.isArray(r.d)||!Array.isArray(r.m))return;
     var ok={},out={queue:[],done:{},missed:{},start:+r.s||0,end:+r.e||0};
-    st.keys.forEach(function(k){ok[k]=1;});
+    (st.dyn?(Array.isArray(r.k)?r.k.filter(function(k){return C[k]&&!C[k].feat;}):[]):st.keys).forEach(function(k){ok[k]=1;});
     r.d.forEach(function(k){if(ok[k]===1){out.done[k]=1;ok[k]=2;}});
     r.q.forEach(function(k){if(ok[k]===1){out.queue.push(k);ok[k]=2;}});
     r.m.forEach(function(k){if(ok[k])out.missed[k]=1;});
-    st.keys.forEach(function(k){if(ok[k]===1)out.queue.push(k);});
+    if(st.dyn){out.keys=Object.keys(ok).filter(function(k){return ok[k]===2;});if(!out.keys.length)return;}
+    else st.keys.forEach(function(k){if(ok[k]===1)out.queue.push(k);});
     if(!out.queue.length&&!out.end)out.end=Date.now();
     runs[st.id]=out;
   });
@@ -495,10 +497,27 @@ try{var sv=localStorage.getItem(LS_SET);SETS.forEach(function(st){if(st.id===sv)
 function saveStats(){try{localStorage.setItem(LS_STATS,JSON.stringify(stats));}catch(e){}}
 function saveRuns(){
   var o={};
-  Object.keys(runs).forEach(function(k){var r=runs[k];o[k]={q:r.queue,d:Object.keys(r.done),m:Object.keys(r.missed),s:r.start,e:r.end};});
+  Object.keys(runs).forEach(function(k){var r=runs[k];o[k]={q:r.queue,d:Object.keys(r.done),m:Object.keys(r.missed),s:r.start,e:r.end};if(r.keys)o[k].k=r.keys;});
   try{localStorage.setItem(LS_RUN,JSON.stringify(o));}catch(e){}
 }
-function fresh(){return {queue:set.ranked?set.keys.slice():shuffle(set.keys),done:{},missed:{},start:0,end:0};}
+/* The Weakest set: up to 50 countries with at least one miss in their last six first answers, worst first (highest share
+   missed, then most misses in all). It is worked out afresh each time a round starts, so a country drops out once it has
+   been right six rounds running and newly missed ones come in. */
+var WEAK_N=50,WEAK_SPAN=6;
+function weakest(){
+  var rows=[];
+  QUIZ.forEach(function(k){
+    var s=stats[k];if(!s)return;
+    var h6=s.h.slice(-WEAK_SPAN),z=h6.length-h6.split("1").length+1;
+    if(z>0)rows.push([k,z/h6.length,s.m]);
+  });
+  rows.sort(function(a,b){return b[1]-a[1]||b[2]-a[2]||(C[a[0]].name<C[b[0]].name?-1:1);});
+  return rows.slice(0,WEAK_N).map(function(r){return r[0];});
+}
+function fresh(){
+  if(set.dyn){var w=weakest();return {queue:w.slice(),keys:w,done:{},missed:{},start:0,end:0};}
+  return {queue:set.ranked?set.keys.slice():shuffle(set.keys),done:{},missed:{},start:0,end:0};
+}
 function run(){return runs[set.id]||(runs[set.id]=fresh());}
 /* Only the first answer to a country in a round counts towards its history, the same rule as Vayu Learn. */
 function record(k,ok,wrong){
@@ -527,7 +546,11 @@ function submit(val){
   saveRuns();render();return true;
 }
 function restart(){runs[set.id]=fresh();phase="ask";typed="";last=null;saveRuns();render();}
-function setSet(st){if(st===set&&view==="play")return;set=st;view="play";phase="ask";typed="";last=null;clearArm=false;try{localStorage.setItem(LS_SET,st.id);}catch(e){}render();}
+function setSet(st){
+  if(st===set&&view==="play")return;
+  /* A Weakest round that has not been started is rebuilt on the way in, so it reflects the latest history. */
+  if(st.dyn&&runs[st.id]&&!runs[st.id].start)delete runs[st.id];
+  set=st;view="play";phase="ask";typed="";last=null;clearArm=false;try{localStorage.setItem(LS_SET,st.id);}catch(e){}render();}
 function showStats(){view="stats";clearArm=false;render();}
 function clearStats(){if(!clearArm){clearArm=true;render();return;}clearArm=false;stats={};saveStats();render();}
 
@@ -537,9 +560,9 @@ function bar(name,stat){return h("div",{class:"bar"},h("div",{class:"name",text:
 function renderNav(){
   navEl.textContent="";
   SETS.forEach(function(st){
-    var r=runs[st.id],d=r?count(r.done):0;
+    var r=runs[st.id],d=r?count(r.done):0,tot=st.dyn?(r&&r.start?r.keys.length:weakest().length):st.keys.length;
     navEl.appendChild(h("button",{class:"cat",type:"button","aria-pressed":st===set&&view==="play"?"true":"false",onclick:function(){setSet(st);}},
-      h("span",{class:"ic",text:st.ic}),h("span",{class:"nm",text:st.name}),h("span",{class:"pr",text:d+" / "+st.keys.length})));
+      h("span",{class:"ic",text:st.ic}),h("span",{class:"nm",text:st.name}),h("span",{class:"pr",text:(r&&r.start?d:0)+" / "+tot})));
   });
   navEl.appendChild(h("button",{class:"cat an",type:"button","aria-pressed":view==="stats"?"true":"false",onclick:showStats},
     h("span",{class:"hm","aria-hidden":"true"}),h("span",{class:"nm",text:"Analytics"})));
@@ -555,12 +578,19 @@ function render(){
     return;
   }
   if(view==="stats"){renderStats(m);return;}
-  var r=run(),total=set.keys.length,done=count(r.done),miss=count(r.missed),k=r.queue[0];
+  if(set.dyn&&runs[set.id]&&!runs[set.id].start)delete runs[set.id];
+  var r=run(),keys=r.keys||set.keys,total=keys.length,done=count(r.done),miss=count(r.missed),k=r.queue[0];
+  if(set.dyn&&!total){
+    m.appendChild(bar("World Countries · "+set.name,""));
+    m.appendChild(h("div",{class:"wdone"},h("div",{class:"prompt",text:"Nothing to practise yet"}),
+      h("div",{class:"wagain",text:"This set collects the countries you miss, up to 50, weakest first. Play a round in any other category; each country you get wrong appears here and stays until you have it right six rounds running."})));
+    delete runs[set.id];return;
+  }
   m.appendChild(bar("World Countries · "+set.name,done+" / "+total+" done"+(miss?" · "+miss+" missed":"")));
   var mb=h("i");mb.style.width=(100*done/total)+"%";
   m.appendChild(h("div",{class:"smeter",role:"img","aria-label":done+" of "+total+" done"},mb));
   if(!k){
-    var again=set.keys.filter(function(x){return r.missed[x];}).map(function(x){return C[x].name;}).sort(),secs=Math.max(1,Math.round((r.end-r.start)/1000));
+    var again=keys.filter(function(x){return r.missed[x];}).map(function(x){return C[x].name;}).sort(),secs=Math.max(1,Math.round((r.end-r.start)/1000));
     m.appendChild(h("div",{class:"wdone"},
       h("div",{class:"prompt",text:"All "+total+" done!"}),
       h("div",{class:"answer",text:(total-again.length)+" on the first try"}),
@@ -653,6 +683,7 @@ function renderStats(m){
   page.appendChild(h("h2",{class:"lhh",text:"By category"}));
   var reg=h("div",{class:"wreg"});
   SETS.slice(1).forEach(function(st){
+    if(st.dyn)return;
     var t=0,a=0,ms=0;
     st.keys.forEach(function(k){var s=stats[k];if(s){t++;a+=s.t;ms+=s.m;}});
     var p=a?(a-ms)/a:null,bi=h("i");bi.style.width=(p===null?0:100*p)+"%";if(p!==null)bi.style.background=heat(p);
@@ -709,7 +740,7 @@ window.WorldCountries={
     var k=null,n=norm(name);ALLKEYS.forEach(function(q){if(!k&&C[q].acc[n]&&(C[q].feat||C[q].name===name||!C["f:"+name]))k=q;});
     if(C["f:"+name])k="f:"+name;
     if(!k||!READY||!isOpen)return false;
-    if(C[k].feat)set=SETS[SETS.length-1];else if(set.ranked)set=SETS[0];
+    if(C[k].feat)set=SETS[SETS.length-1];else if(set.ranked||set.dyn)set=SETS[0];
     var r=run();r.queue=[k].concat(r.queue.filter(function(q){return q!==k;}));delete r.done[k];
     view="play";phase="ask";typed="";last=null;render();return true;
   },

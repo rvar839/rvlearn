@@ -29,7 +29,8 @@ History is kept in the browser's local storage, so it stays on the device it was
 ## World Countries
 
 - 197 countries: the 193 UN members, Vatican City, Palestine, Kosovo and Taiwan.
-- Pick a category: All countries, one continent (Africa, Asia, Europe, North America, South America, Oceania), or Landmarks. Each keeps its own round and progress.
+- Pick a category: All countries, one continent (Africa, Asia, Europe, North America, South America, Oceania), Weakest 50, or Landmarks. Each keeps its own round and progress.
+- Weakest 50 (shown as "Weak") is made from your own history: up to 50 countries with at least one miss in their last six first answers, worst first. It is rebuilt each time a round starts, so newly missed countries come in and a country drops out once it has been right six rounds running. It is empty until something has been missed.
 - Landmarks (shown as "Top 40") is 40 oceans, seas, rivers, mountain ranges, deserts, lakes, canals and straits. They are asked in a fixed order, most worth knowing first (Pacific Ocean, Atlantic Ocean, Indian Ocean, Mediterranean Sea, Nile River and so on), with a hint saying what kind of thing it is. Countries are asked in random order.
 - One country is highlighted on a map zoomed to it. Every bordering country is coloured and labelled, other countries in view are labelled where there is room, and the bordering countries are also listed under the map. A country too small to see gets a ring around it.
 - Type the name and press Enter. Capitals, accents and punctuation do not matter, and common other names are accepted (USA, UK, DRC, Burma, Czech Republic and so on). Spelling otherwise has to be right.
