@@ -123,7 +123,7 @@ var Runner=(function(){
     hud();
   }
   /* ---------- the victory scene. Phases: 0 the animal flies in and lands, 1 he jumps on, 2 they take off, 3 the villain
-     arrives and two letters are asked, each "Got it" throwing three fireballs at it, 4 the villain tumbles away, 5 the family dances for five seconds and then the trophy card appears over the party. ---------- */
+     arrives and two letters are asked, each "Got it" throwing three fireballs at it, 4 the villain tumbles away, 5 the family dances; after five seconds a small "Run again" strip appears at the bottom and the party carries on. ---------- */
   var PETS=[{k:"dragon",n:"dragon",e:"🐉"},{k:"eagle",n:"eagle",e:"🦅"},{k:"unicorn",n:"unicorn",e:"🦄"}],VILS=[{k:"villain",n:"",e:"🦹‍♂️"}];
   /* PICS: picture files in runner/creatures and runner/villains (png, jpg, webp, gif or svg). The list of files is read
      from the site's GitHub repository each time the game opens (at most every five minutes) and remembered, so a picture
@@ -433,7 +433,7 @@ var Runner=(function(){
   }
   function frac(v){return v-Math.floor(v);}
   function drawParty(){
-    var w=g.w,t=w.t,gy=GY()+(H-GY())*.55,H0=Math.min(H*.5,W*.5),S=petSize(),i,k,still=calm(),f='"Bricolage Grotesque","Segoe UI",system-ui,sans-serif';
+    var w=g.w,t=w.t,gy=GY()+(H-GY())*.3,H0=Math.min(H*.5,W*.5),S=petSize(),i,k,still=calm(),f='"Bricolage Grotesque","Segoe UI",system-ui,sans-serif';
     ctx.fillStyle="rgba(8,10,40,.28)";ctx.fillRect(0,0,W,H);
     if(!still)for(i=0;i<5;i++){   /* light beams */
       var a=Math.PI/2+Math.sin(t*1.3+i*1.7)*.5,bx=W*(.1+.2*i),len=H*1.3;
@@ -581,7 +581,7 @@ var Runner=(function(){
   function overlay(){
     if(!isOpen)return;
     ov.textContent="";
-    var c=null;
+    var c=null,low=false;
     if(paused)c=card(h("div",{class:"artitle",text:"Paused"}),goButton("Keep running"));
     else if(g.mode==="ready")c=card(h("div",{class:"arpic","aria-hidden":"true",text:"🏃"}),h("div",{class:"artitle",text:"Alpha Runner"}),
       h("div",{class:"hint",text:"A wall with a letter is coming. He says the letter, you press Got it, and the runner smashes through. Miss one and the run starts over. Smash all 26 to win."}),
@@ -590,9 +590,10 @@ var Runner=(function(){
       var pc=pictureOf(g.hit,WORD[g.hit],"");
       c=card(h("div",{class:"hint",text:"Bonk! That one was"}),pc[0],pc[1],
         h("div",{class:"hint",text:(g.i?"Smashed "+g.i+" this run":"No walls yet this run")+" · best "+sv.best+". "+g.hit+" comes back early next run."}),goButton("Try again"));
-    }else if(g.mode==="win"&&g.shown)c=card(h("div",{class:"arpic","aria-hidden":"true",text:"🏆"}),h("div",{class:"artitle",text:"All 26 letters!"}),
-      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", and the "+(g.w.vil.n||"villain")+" beaten with "+(g.w.pet.n?an(g.w.pet.n):"a new friend"):"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
-    ov.hidden=!c;if(c)ov.appendChild(c);
+    }else if(g.mode==="win"&&g.shown){   /* a small strip at the bottom, so the party stays in view */
+      c=h("div",{class:"arcard mini"},h("span",{text:"🏆"}),h("span",{class:"wide",text:"All 26 letters!"+(sv.wins>1?" · "+sv.wins+" trophies":"")}),goButton("Run again"));low=true;
+    }
+    ov.className="arov"+(low?" low":"");ov.hidden=!c;if(c)ov.appendChild(c);
     hud();
   }
   function options(){
