@@ -133,6 +133,7 @@ function typing(ev){var t=ev.target;return ev.metaKey||ev.ctrlKey||ev.altKey||(t
    (or "Not yet" is pressed) he hits the wall, the letter is shown with its picture, and the run starts again from zero
    with that letter coming back second. Smashing all 26 in one run wins: an animal (dragon, eagle or unicorn) flies in,
    he climbs on, they fight a villain (Space or a tap throws a fireball; they also fly on their own) and fly away.
+   The victory scene always plays, even when the device asks for reduced motion (only the confetti and shaking are dropped).
    This game is silent: no sound effects and no voice.
    ===================================================================================================================== */
 var Runner=(function(){
@@ -187,7 +188,6 @@ var Runner=(function(){
   function startWin(){
     var c=PETS.filter(function(p){return p[1]!==sv.pet;}),p=c[Math.floor(Math.random()*c.length)];
     sv.pet=p[1];
-    if(calm()){g.w=null;return;}
     g.w={pet:p,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],auto:0,cool:0,flash:0};
     g.floats.push({t:"He found "+(p[1]==="eagle"?"an ":"a ")+p[1]+"!",x:W/2,y:H*.3,life:2.4,big:1});
   }
