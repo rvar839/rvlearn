@@ -1,7 +1,7 @@
-/* Alpha Runner and Letter Zoo: two capital-letter games for a young child, played with a grown-up who presses
-   "Got it" when the child says the letter. Each fills the whole play area (the category rail is hidden while one is open).
-   Everything is kept in this browser's local storage: ar-save (Alpha Runner), lz-save (Letter Zoo), ag-day (days in a
-   row either was played) and ag-snd (Letter Zoo's sound on or off). */
+/* Alpha Runner: a capital-letter game for a young child, played with a grown-up who presses "Got it" when the child
+   says the letter. It fills the whole play area (the category rail is hidden while it is open).
+   Everything is kept in this browser's local storage: ar-save (the game), ar-pics (the list of picture files) and
+   ag-day (days in a row it was played). */
 (function(){
 "use strict";
 var ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -10,11 +10,6 @@ var WORD={A:["🍎","Apple"],B:["🐻","Bear"],C:["🐱","Cat"],D:["🐶","Dog"]
   I:["🍦","Ice cream"],J:["🧃","Juice"],K:["🪁","Kite"],L:["🦁","Lion"],M:["🌙","Moon"],N:["👃","Nose"],O:["🍊","Orange"],P:["🐧","Penguin"],
   Q:["👑","Queen"],R:["🚀","Rocket"],S:["🐍","Snake"],T:["🐢","Turtle"],U:["☂️","Umbrella"],V:["🎻","Violin"],W:["🐳","Whale"],X:["🦊","Fox",2],
   Y:["🪀","Yo-yo"],Z:["🦓","Zebra"]};
-/* Letter Zoo: one animal to hatch per letter. */
-var ZOO={A:["🐊","Alligator"],B:["🐻","Bear"],C:["🐱","Cat"],D:["🐶","Dog"],E:["🐘","Elephant"],F:["🦊","Fox"],G:["🦒","Giraffe"],H:["🦛","Hippo"],
-  I:["🦎","Iguana"],J:["🐆","Jaguar"],K:["🐨","Koala"],L:["🦁","Lion"],M:["🐵","Monkey"],N:["🦉","Night owl"],O:["🐙","Octopus"],P:["🐧","Penguin"],
-  Q:["🐝","Queen bee"],R:["🐰","Rabbit"],S:["🐍","Snake"],T:["🐢","Turtle"],U:["🦄","Unicorn"],V:["🦅","Vulture"],W:["🐳","Whale"],X:["🐟","X-ray fish"],
-  Y:["🐃","Yak"],Z:["🦓","Zebra"]};
 
 /* ---------- shared helpers ---------- */
 function h(tag,attrs){
@@ -47,7 +42,7 @@ function pictureOf(L,d,lead){
   return [h("div",{class:"lmn"},h("div",{class:"lbig","aria-label":L},glyph(L)),h("div",{class:"lpic","aria-hidden":"true",text:d[0]})),
     h("div",{class:"lcap"},(lead||"")+L+(i?" is in ":" is for "),w.slice(0,i),h("b",{text:w.charAt(i)}),w.slice(i+1))];
 }
-/* Days in a row that either game was played. */
+/* Days in a row the game was played. */
 var day=load("ag-day");
 function dayKey(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
 function yesterday(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);}
@@ -59,65 +54,8 @@ function dayText(){
   var live=day.d===dayKey(new Date())||day.d===dayKey(yesterday());
   return live&&day.n>0?" · 🔥 "+day.n+(day.n===1?" day":" days"):"";
 }
-/* Sound (Letter Zoo only; Alpha Runner is silent): short beeps made on the spot, and the browser's voice to say the
-   letter. One switch turns both off. */
-var sndOn=true,AC=null;
-try{sndOn=localStorage.getItem("ag-snd")!=="0";}catch(e){}
-function ac(){
-  if(!sndOn)return null;
-  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){AC=null;}
-  return AC;
-}
-function tone(f,at,dur,type,vol,f2){
-  var a=ac();if(!a)return;
-  try{
-    var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;
-    o.type=type||"square";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-    g.gain.setValueAtTime(vol||.07,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03);
-  }catch(e){}
-}
-var sfx={
-  coin:function(){tone(988,0,.08);tone(1319,.08,.28);},
-  dash:function(){tone(300,0,.25,"triangle",.07,950);},
-  smash:function(){tone(170,0,.2,"sawtooth",.1,60);},
-  crash:function(){tone(240,0,.55,"sawtooth",.12,45);tone(90,.05,.3,"square",.08,50);},
-  tick:function(at){tone(1700,at||0,.035,"square",.05);},
-  pop:function(){tone(380,0,.18,"sine",.14,1000);tone(1047,.16,.1);tone(1319,.26,.25);},
-  gold:function(){[784,988,1175,1568].forEach(function(f,i){tone(f,.16+i*.09,.2,"triangle",.09);});},
-  nope:function(){tone(330,0,.18,"triangle",.09,220);},
-  win:function(){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,i*.13,i===6?.6:.16,"square",.07);});}
-};
-function say(text){
-  if(!sndOn||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-  try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.rate=.85;u.pitch=1.15;window.speechSynthesis.speak(u);}catch(e){}
-}
-function hush(){try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}}
-function soundButton(redraw){
-  return h("button",{class:"quiet",type:"button",text:sndOn?"🔊 Sound on":"🔇 Sound off",onclick:function(){
-    sndOn=!sndOn;try{localStorage.setItem("ag-snd",sndOn?"1":"0");}catch(e){}
-    if(sndOn)sfx.coin();else hush();
-    redraw();
-  }});
-}
-/* Confetti over the page (used by Letter Zoo; Alpha Runner draws its own inside the canvas). */
+/* Confetti colours for the pieces Alpha Runner draws inside its canvas. */
 var CONF=["#f5b301","#ff5e7a","#4a8df0","#35b56f","#b46bff","#ff8a3d"];
-function burst(x,y,n,reach){
-  if(calm())return;
-  var f=document.getElementById("gfx");if(!f){f=document.createElement("div");f.id="gfx";document.body.appendChild(f);}
-  for(var i=0;i<n;i++){(function(i){
-    var p=document.createElement("i"),a=Math.random()*Math.PI*2,d=reach*(.35+Math.random()*.75),star=i%3===0;
-    if(star){p.textContent="★";p.style.color=CONF[i%CONF.length];p.style.fontSize=(16+Math.random()*18)+"px";}
-    else{p.style.width=p.style.height=(7+Math.random()*7)+"px";p.style.background=CONF[i%CONF.length];p.style.borderRadius=i%2?"50%":"2px";}
-    f.appendChild(p);
-    var ex=x+Math.cos(a)*d,ey=y+Math.sin(a)*d*.8-reach*.25;
-    p.animate([{transform:"translate("+x+"px,"+y+"px) scale(.3) rotate(0deg)",opacity:1},
-      {transform:"translate("+ex+"px,"+ey+"px) scale(1.1) rotate(200deg)",opacity:1,offset:.55},
-      {transform:"translate("+ex+"px,"+(ey+reach*.7)+"px) scale(.7) rotate(420deg)",opacity:0}],
-      {duration:900+Math.random()*500,easing:"cubic-bezier(.15,.7,.4,1)"}).onfinish=function(){p.remove();};
-  })(i);}
-}
-function centre(el){var r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}
 /* A full-size game: hide the category rail and use the wide layout. */
 function takeOver(nav,on){
   nav.textContent="";nav.style.display=on?"none":"";
@@ -549,144 +487,5 @@ var Runner=(function(){
   };
 })();
 
-/* =====================================================================================================================
-   LETTER ZOO
-   Mystery eggs, each with a letter on it. He says the letter, "Got it" cracks the egg and the animal for that letter hops
-   out and goes on the shelf with a star (up to three; a golden egg, about one in six, gives two). "Not yet" shows the
-   letter with its animal and the egg comes back two eggs later. A basket is 10 eggs, chosen to favour letters with the
-   fewest stars and the ones missed lately. No timer.
-   ===================================================================================================================== */
-var Zoo=(function(){
-  var nav,main,isOpen=false,timer=0,z=null,resetArm=false;
-  var raw=load("lz-save"),lv=counts(raw.lv,3),miss=counts(raw.miss,4);
-  ABC.forEach(function(L){if(lv[L])lv[L]=Math.round(lv[L]);});
-  function save(){store("lz-save",{lv:lv,miss:miss});}
-  var EGGS=[["#ffd3e0","#ff8fb0"],["#cfe8ff","#7db8ff"],["#d9f5d0","#86d67a"],["#fff0c2","#ffc34d"],["#e6d9ff","#b08cff"],["#ffe0cc","#ff9d66"],["#c9f3ee","#5fd0c0"]];
-  function basket(){
-    var pool=ABC.map(function(L){return [L,(4-(lv[L]||0))+2*Math.min(2,miss[L]||0)];}),out=[];
-    while(out.length<10){
-      var tot=0,i;for(i=0;i<pool.length;i++)tot+=pool[i][1];
-      var r=Math.random()*tot;for(i=0;i<pool.length-1;i++){r-=pool[i][1];if(r<0)break;}
-      out.push(pool.splice(i,1)[0][0]);
-    }
-    return out;
-  }
-  function fresh(){return {queue:basket(),n:0,phase:"ask",gold:Math.random()<.18,hatched:[],add:0};}
-  function found(){return ABC.filter(function(L){return lv[L]>0;}).length;}
-  function golds(){return ABC.filter(function(L){return lv[L]>=3;}).length;}
-  function stars(n){return "★★★".slice(0,n)+"☆☆☆".slice(0,3-n);}
-
-  function got(){
-    if(z.phase!=="ask")return;
-    ac();z.phase="crack";render();
-    sfx.tick(0);sfx.tick(.18);sfx.tick(.36);sfx.tick(.5);sfx.tick(.6);
-    timer=setTimeout(hatch,calm()?50:750);
-  }
-  function hatch(){
-    var L=z.queue[0],was=lv[L]||0;
-    lv[L]=Math.min(3,was+(z.gold?2:1));z.add=lv[L]-was;z.isNew=!was;
-    if(miss[L]){miss[L]--;if(miss[L]<=0)delete miss[L];}
-    save();dayTick();
-    z.hatched.push(L);z.n++;z.phase="hatch";render();
-    var pic=main.querySelector(".lpic");if(pic){var c=centre(pic);burst(c[0],c[1],z.gold?46:26,z.gold?260:190);}
-    sfx.pop();if(z.gold)sfx.gold();
-    say(L+". "+ZOO[L][1]);
-    timer=setTimeout(next,z.gold?3400:2800);
-  }
-  function notYet(){
-    if(z.phase!=="ask")return;
-    var L=z.queue[0];miss[L]=Math.min(4,(miss[L]||0)+1);save();
-    z.phase="hint";render();sfx.nope();say(L+". "+L+" is for "+ZOO[L][1]);
-  }
-  function next(){
-    clearTimeout(timer);
-    if(z.phase==="hatch")z.queue.shift();
-    else if(z.phase==="hint"){var L=z.queue.shift();z.queue.splice(Math.min(z.queue.length,2),0,L);}
-    else return;
-    hush();
-    if(!z.queue.length){
-      z.phase="done";render();sfx.win();
-      var st=main.querySelector(".zstage");if(st){var c=centre(st);burst(c[0],c[1],60,Math.min(360,window.innerWidth*.45));}
-    }else{z.phase="ask";z.gold=Math.random()<.18;render();}
-  }
-  function again(){if(z.phase!=="done")return;z=fresh();render();}
-  function reset(){
-    if(!resetArm){resetArm=true;render();return;}
-    resetArm=false;lv={};miss={};save();clearTimeout(timer);z=fresh();render();
-  }
-  function render(){
-    if(!isOpen)return;
-    var L=z.queue[0],f=found(),total=z.n+z.queue.length-(z.phase==="hatch"?1:0);
-    main.textContent="";
-    main.appendChild(h("div",{class:"bar"},h("div",{class:"name",text:"Letter Zoo"}),
-      h("div",{class:"stat",text:(z.phase==="done"?"Basket done":"Egg "+Math.min(total,z.n+(z.phase==="hatch"?0:1))+" of "+total)+" · "+f+" / 26 animals"+dayText()})));
-    var mb=h("i");mb.style.width=(100*z.n/total)+"%";
-    main.appendChild(h("div",{class:"smeter",role:"img","aria-label":z.n+" of "+total+" eggs hatched"},mb));
-    var stage=h("div",{class:"zstage"}),pc;
-    if(z.phase==="ask"||z.phase==="crack"){
-      var e=EGGS[ABC.indexOf(L)%EGGS.length],c1=z.gold?"#ffd84d":e[0],c2=z.gold?"#ffb400":e[1];
-      var egg=h("div",{class:"zegg"+(z.gold?" gold":"")+(z.phase==="crack"?" crack":""),"aria-label":"An egg with the letter "+L,
-        style:"background:radial-gradient(circle at 28% 20%,rgba(255,255,255,.85) 0 7%,transparent 8%),radial-gradient(circle at 78% 22%,"+c2+" 0 6%,transparent 7%),radial-gradient(circle at 16% 62%,"+c2+" 0 7%,transparent 8%),radial-gradient(circle at 84% 66%,"+c2+" 0 8%,transparent 9%),radial-gradient(circle at 50% 92%,"+c2+" 0 7%,transparent 8%),"+c1},glyph(L));
-      if(z.phase==="crack"){var ck=h("span",{class:"zcrk"});ck.innerHTML='<svg viewBox="0 0 100 128" preserveAspectRatio="none"><path d="M2 66 18 54 30 70 44 52 56 72 70 54 82 70 98 58" fill="none" stroke="#141b2d" stroke-width="3.5" stroke-linejoin="round"/></svg>';egg.appendChild(ck);}
-      stage.appendChild(egg);
-      stage.appendChild(h("div",{class:"hint",text:z.phase==="crack"?"It is hatching…":z.gold?"✨ A golden egg! What letter is on it?":"What letter is on the egg?"}));
-    }else if(z.phase==="hatch"){
-      pc=pictureOf(L,ZOO[L],"");stage.appendChild(pc[0]);stage.appendChild(pc[1]);
-      stage.appendChild(h("div",{class:"zstars"+(lv[L]>=3?" full":""),"aria-label":lv[L]+" of 3 stars",text:stars(lv[L])}));
-      stage.appendChild(h("div",{class:"hint",text:(z.gold&&z.add>1?"Golden egg: two stars! ":"")+(z.isNew?"New animal for the zoo!":lv[L]>=3?"Three stars: "+ZOO[L][1]+" is gold!":"Another star for "+ZOO[L][1]+".")}));
-    }else if(z.phase==="hint"){
-      pc=pictureOf(L,ZOO[L],"");stage.appendChild(pc[0]);stage.appendChild(pc[1]);
-      stage.appendChild(h("div",{class:"hint",text:"The egg rolled away. It comes back in a moment."}));
-    }else{
-      stage.appendChild(h("div",{class:"prompt",text:"Basket done! 🧺"}));
-      stage.appendChild(h("div",{class:"zrow","aria-hidden":"true",text:z.hatched.map(function(k){return ZOO[k][0];}).join(" ")}));
-      stage.appendChild(h("div",{class:"answer",text:golds()===26?"Every animal has three stars. The zoo is complete! 🏆":f===26?"All 26 animals found · "+golds()+" gold":f+" of 26 animals found · "+golds()+" gold"}));
-      stage.appendChild(h("div",{class:"hint",text:"Come back tomorrow for more eggs, or hatch another basket now."}));
-    }
-    var shelf=h("div",{class:"zshelf","aria-label":"Animals hatched so far"});
-    ABC.forEach(function(k){
-      var n=lv[k]||0,pop=z.phase==="hatch"&&k===L;
-      shelf.appendChild(n?h("div",{class:"zt"+(n>=3?" gold":"")+(pop?" pop":""),"aria-label":k+", "+ZOO[k][1]+", "+n+" of 3 stars"},
-          h("span",{class:"zl",text:k}),h("span",{"aria-hidden":"true",text:ZOO[k][0]}),h("span",{class:"zs","aria-hidden":"true",text:stars(n)})):
-        h("div",{class:"zt none","aria-label":k+", not hatched yet"},glyph(k)));
-    });
-    main.appendChild(h("div",{class:"zwrap"},stage,shelf));
-    if(z.phase==="ask"||z.phase==="crack"){
-      var off=z.phase==="crack"?"":null;
-      main.appendChild(h("div",{class:"actions"},
-        h("button",{class:"big",type:"button",disabled:off,onclick:notYet},h("kbd",{text:"N"}),"Not yet"),
-        h("button",{class:"big know",type:"button",disabled:off,onclick:got},h("kbd",{text:"Space"}),"Got it!")));
-    }else if(z.phase==="done"){
-      main.appendChild(h("div",{class:"actions one"},h("button",{class:"big know",type:"button",onclick:again},h("kbd",{text:"Space"}),"New basket")));
-    }else{
-      main.appendChild(h("div",{class:"actions one"},h("button",{class:"big yes",type:"button",onclick:next},h("kbd",{text:"Space"}),"Next egg")));
-    }
-    main.appendChild(h("div",{class:"gopts"},soundButton(render),
-      f||Object.keys(miss).length?h("button",{class:"quiet",type:"button",text:resetArm?"Tap again to empty the zoo":"Start the zoo over",onclick:reset}):null));
-  }
-  function onKey(ev){
-    if(!isOpen||typing(ev))return;
-    var k=ev.key.toLowerCase();
-    if(k===" "||k==="y"||k==="g"||k==="enter"||k==="n"||k==="arrowright")ev.preventDefault();else return;
-    if(ev.repeat)return;
-    if(z.phase==="ask"){if(k==="n")notYet();else if(k===" "||k==="y"||k==="g")got();}
-    else if(z.phase==="hatch"||z.phase==="hint"){if(k!=="y"&&k!=="g")next();}
-    else if(z.phase==="done"){if(k===" "||k==="enter")again();}
-  }
-  return {
-    open:function(n,m){
-      nav=n;main=m;isOpen=true;resetArm=false;takeOver(nav,true);
-      if(!z||z.phase==="crack")z=fresh();
-      if(z.phase==="hatch"){z.queue.shift();z.phase=z.queue.length?"ask":"done";}
-      document.addEventListener("keydown",onKey);render();
-    },
-    close:function(){
-      if(!isOpen)return;
-      isOpen=false;clearTimeout(timer);hush();document.removeEventListener("keydown",onKey);takeOver(nav,false);
-    }
-  };
-})();
-
 window.AlphaRunner=Runner;
-window.LetterZoo=Zoo;
 })();
