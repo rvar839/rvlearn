@@ -70,7 +70,9 @@ function typing(ev){var t=ev.target;return ev.metaKey||ev.ctrlKey||ev.altKey||(t
    under the game) to say the letter. "Got it" makes him sprint and smash through the wall. If nobody presses it in time
    (or "Not yet" is pressed) he hits the wall, the letter is shown with its picture, and the run starts again from zero
    with that letter coming back second. Smashing all 26 in one run wins: an animal (dragon, eagle or unicorn) flies in,
-   he climbs on, they fight a villain (Space or a tap throws a fireball; they also fly on their own) and fly away.
+   he climbs on and a villain arrives. To beat it he has to say two more letters, one at a time: the two he has missed
+   most (random ones when he has not missed any). Each "Got it" throws three fireballs; "Not yet" shows the letter with
+   its picture and asks it again. There is no timer in the fight. After the second letter the villain falls and they fly away.
    Pictures put in the folders runner/creatures and runner/villains replace the drawn animal and villain, a different one
    each win (see PICS below). The victory scene always plays, even when the device asks for reduced motion (only the confetti and shaking are dropped).
    This game is silent: no sound effects and no voice.
@@ -121,14 +123,14 @@ var Runner=(function(){
     hud();
   }
   /* ---------- the victory scene. Phases: 0 the animal flies in and lands, 1 he jumps on, 2 they take off, 3 the villain
-     arrives and is hit by six fireballs, 4 the villain tumbles away, 5 they fly off and the trophy card appears. ---------- */
+     arrives and two letters are asked, each "Got it" throwing three fireballs at it, 4 the villain tumbles away, 5 they fly off and the trophy card appears. ---------- */
   var PETS=[{k:"dragon",n:"dragon",e:"🐉"},{k:"eagle",n:"eagle",e:"🦅"},{k:"unicorn",n:"unicorn",e:"🦄"}],VILS=[{k:"villain",n:"",e:"🦹‍♂️"}];
   /* PICS: picture files in runner/creatures and runner/villains (png, jpg, webp, gif or svg). The list of files is read
      from the site's GitHub repository each time the game opens (at most every five minutes) and remembered, so a picture
      added to a folder shows up by itself. When a folder has three or more pictures they are used instead of the drawn ones; with
      one or two, the drawn ones stay in the mix. A different one comes each win. A file name made of words ("ice-dragon.png") is used as the name on screen; other names are not shown. */
   var REPO="rvar839/rvlearn",pics={creatures:[],villains:[]};
-  function picName(f){var n=f.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim().toLowerCase();return /^[a-z]+( [a-z]+){0,3}$/.test(n)&&!/^(img|image|photo|pic|picture|download|untitled|screenshot|file|creature|villain)\b/.test(n)?n:"";}
+  function picName(f){var n=f.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim().toLowerCase();return /^[a-z]+( [a-z]+){0,3}$/.test(n)&&!/^(img|image|photo|pic|picture|download|untitled|screenshot|file|creature|villain)\b/.test(n)?n.replace(/^t rex$/,"T. rex"):"";}
   function usePics(paths){
     ["creatures","villains"].forEach(function(kind){
       var have={};pics[kind].forEach(function(o){have[o.k]=o;});
@@ -160,11 +162,26 @@ var Runner=(function(){
   function startWin(){
     var p=choose("creatures",PETS,sv.pet),v=choose("villains",VILS,sv.vil);
     sv.pet=p.k;sv.vil=v.k;
-    g.w={pet:p,vil:v,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],auto:0,cool:0,flash:0};
+    g.w={pet:p,vil:v,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],cool:0,flash:0,ask:hardest(),q:0,st:"in",at:0,toFire:0,rest:0};
     g.floats.push({t:"He found "+(p.n?an(p.n):"a new friend")+"!",x:W/2,y:H*.3,life:2.4,big:1});
   }
+  /* The two letters for the fight: the ones missed most, ties and letters never missed picked at random. */
+  function hardest(){
+    return ABC.map(function(L){return [(sv.miss[L]||0)+Math.random()*.4,L];}).sort(function(x,y){return y[0]-x[0];}).slice(0,2).map(function(x){return x[1];});
+  }
+  function vilSize(){return Math.min(petSize()*(ready(g.w.vil)?1.27:1.07),W*.42);}
   function fire(){var w=g.w;if(w.hp-w.balls.length<=0)return;w.cool=.16;w.balls.push({x:w.ax+petSize()*.45,y:w.ay});}
-  function shoot(){var w=g.w;if(!w||w.ph!==3||w.t<1||w.cool>0)return;fire();}
+  function asking(){return !paused&&g.mode==="win"&&g.w&&g.w.ph===3&&g.w.st==="ask";}
+  function fightGot(){
+    var w=g.w,L=w.ask[w.q];if(!asking())return;
+    w.st="fire";w.toFire=3;w.rest=.45;
+    if(sv.miss[L]){sv.miss[L]-=.5;if(sv.miss[L]<=0)delete sv.miss[L];}
+    save();g.floats.push({t:L+"!",x:W/2,y:H*.5,life:1.2});hud();
+  }
+  function fightMiss(){
+    var w=g.w,L=w.ask[w.q];if(!asking())return;
+    w.st="hint";w.at=0;sv.miss[L]=Math.min(9,(sv.miss[L]||0)+1);save();hud();
+  }
   function stepWin(dt){
     var w=g.w,S=petSize(),LX=RX()+S*.95,LY=GY()-S*.42,FX=W*.28,FY=H*.44,u,i;
     w.t+=dt;if(w.cool>0)w.cool-=dt;if(w.flash>0)w.flash-=dt;
@@ -176,7 +193,13 @@ var Runner=(function(){
     else if(w.ph===3){
       w.ax=FX;w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;
       w.vx=W+S+(W*.78-W-S)*ease(w.t);w.vy=H*.36+Math.sin(g.t*3)*H*.04;
-      if(w.t>1){w.auto-=dt;if(w.auto<=0){w.auto=.8;fire();}}
+      w.at+=dt;
+      if(w.st==="in"){if(w.t>1){w.st="ask";w.at=0;hud();}}
+      else if(w.st==="hint"){if(w.at>3){w.st="ask";w.at=0;hud();}}
+      else if(w.st==="fire"){
+        if(w.toFire>0){if(w.cool<=0){fire();w.toFire--;}}
+        else if(!w.balls.length){w.rest-=dt;if(w.rest<=0&&w.q===0){w.q=1;w.st="ask";w.at=0;hud();}}
+      }
       for(i=w.balls.length-1;i>=0;i--){
         var b=w.balls[i];b.x+=Math.max(700,W*1.2)*dt;
         if(b.x>=w.vx-S*.3){
@@ -184,7 +207,7 @@ var Runner=(function(){
           for(var k=0;k<8;k++)g.parts.push({x:w.vx,y:w.vy,vx:(Math.random()-.5)*600,vy:-500*Math.random()-100,r:0,vr:8,s:14+Math.random()*16,c:CONF[k%CONF.length],life:1,k:"s"});
         }
       }
-      if(w.hp<=0){nextPh();w.balls=[];g.floats.push({t:"He beat the "+(w.vil.n||"villain")+"!",x:W/2,y:H*.22,life:2.6,big:1});}
+      if(w.hp<=0){w.st="done";nextPh();w.balls=[];g.floats.push({t:"He beat the "+(w.vil.n||"villain")+"!",x:W/2,y:H*.22,life:2.6,big:1});}
     }
     else if(w.ph===4){w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;w.vr+=14*dt;w.vx+=W*.12*dt;w.vy+=H*1.5*w.t*dt;w.vs=Math.max(.25,1-w.t*.45);if(w.t>1.8)nextPh();}
     else{g.scroll+=520*dt;w.ax+=W*(.15+w.t*.7)*dt;w.ay-=H*.22*dt;if(!g.shown&&w.t>1.9){g.shown=true;g.cardAt=g.ct;overlay();}}
@@ -292,23 +315,49 @@ var Runner=(function(){
     ctx.restore();
   }
   /* An animal or villain: its picture, fitted inside a square of the given size, or the drawn emoji. */
-  function figure(o,x,y,size,flip,rot){
+  function figure(o,x,y,size,flip,rot,outline){
     if(!ready(o)){emoji(o.e||"⭐",x,y,size,flip,rot);return;}
     var k=size/Math.max(o.img.naturalWidth,o.img.naturalHeight),iw=o.img.naturalWidth*k,ih=o.img.naturalHeight*k;
-    ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(o.img,-iw/2,-ih/2,iw,ih);ctx.restore();
+    ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);
+    if(outline){   /* a light edge so a dark picture stands out against the night sky: its white shape, drawn all round */
+      if(!o.sil){
+        o.sil=document.createElement("canvas");o.sil.width=o.img.naturalWidth;o.sil.height=o.img.naturalHeight;
+        var c=o.sil.getContext("2d");c.drawImage(o.img,0,0);c.globalCompositeOperation="source-in";c.fillStyle="#eef2ff";c.fillRect(0,0,o.sil.width,o.sil.height);
+      }
+      var r=Math.max(2,size*.016),a=ctx.globalAlpha;ctx.globalAlpha=a*.9;
+      for(var d=0;d<12;d++)ctx.drawImage(o.sil,-iw/2+Math.cos(d*Math.PI/6)*r,-ih/2+Math.sin(d*Math.PI/6)*r,iw,ih);
+      ctx.globalAlpha=a;
+    }
+    ctx.drawImage(o.img,-iw/2,-ih/2,iw,ih);ctx.restore();
+  }
+  /* The letter being asked in the fight: a brick tile like the walls, or after "Not yet" a card with its picture. */
+  function drawAsk(){
+    var w=g.w,L=w.ask[w.q],pop=Math.min(1,w.at/.22),th=Math.min(BH()*.62,H*.27)*(w.st==="hint"?1:.6+.4*ease(pop)),cx=W/2,cy=H*.66,tw=th*.86,f='"Bricolage Grotesque","Segoe UI",system-ui,sans-serif';
+    if(w.st==="hint"){
+      var d=WORD[L],cw=Math.min(W*.92,th*2.5),ch=th*1.5,x=cx-cw/2,y=cy-ch/2-th*.1,cap=L+(d[2]?" is in ":" is for ")+d[1];
+      ctx.fillStyle="#fff8e6";ctx.strokeStyle="#141b2d";ctx.lineWidth=4;rr(x,y,cw,ch,18);ctx.fill();ctx.stroke();
+      letter(L,cx-cw*.2,y+ch*.4,th*.72,"#141b2d");emoji(d[0],cx+cw*.2,y+ch*.4,th*.62,false,0);
+      ctx.font="700 "+Math.min(th*.24,cw/ (cap.length*.62))+"px "+f;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#141b2d";ctx.fillText(cap,cx,y+ch*.84);
+      return;
+    }
+    var ok=w.st==="fire",x0=cx-tw/2,y0=cy-th/2,pw=tw*.78,ph=th*.68;
+    ctx.fillStyle="rgba(0,0,0,.25)";rr(x0+4,y0+6,tw,th,10);ctx.fill();
+    ctx.fillStyle="#d9573b";ctx.strokeStyle="#141b2d";ctx.lineWidth=4;rr(x0,y0,tw,th,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle=ok?"#bff2cf":"#fff8e6";rr(cx-pw/2,cy-ph/2,pw,ph,12);ctx.fill();ctx.stroke();
+    letter(L,cx,cy,ph*.86,ok?"#1c7c4a":"#141b2d");
   }
   function drawWin(){
     var w=g.w,S=petSize(),ax=w.ax,ay=w.ay,seatX=ax-S*.02,seatY=ay-S*.12,i;
     if(w.ph===3||w.ph===4){
-      var hitx=w.flash>0?(Math.random()-.5)*16:0;
+      var hitx=w.flash>0?(Math.random()-.5)*16:0,VS=vilSize(),C=VS*.8;
       if(w.ph===3){
-        ctx.fillStyle="#3d4258";[[0,0,.62,.2],[-.3,-.08,.32,.2],[.32,-.06,.3,.18]].forEach(function(e){ctx.beginPath();ctx.ellipse(w.vx+S*e[0],w.vy+S*(.42+e[1]),S*e[2],S*e[3],0,0,Math.PI*2);ctx.fill();});
+        ctx.fillStyle="#3d4258";[[0,0,.62,.2],[-.3,-.08,.32,.2],[.32,-.06,.3,.18]].forEach(function(e){ctx.beginPath();ctx.ellipse(w.vx+C*e[0],w.vy+VS*.46+C*e[1],C*e[2],C*e[3],0,0,Math.PI*2);ctx.fill();});
       }
-      ctx.globalAlpha=w.flash>0&&Math.floor(g.t*30)%2?.35:1;
-      figure(w.vil,w.vx+hitx,w.vy,S*(ready(w.vil)?.95:.8)*w.vs,false,w.vr);
+      var dim=w.flash>0&&Math.floor(g.t*30)%2;ctx.globalAlpha=dim?.35:1;
+      figure(w.vil,w.vx+hitx,w.vy,VS*w.vs,false,w.vr,!dim);
       ctx.globalAlpha=1;
       if(w.ph===3&&w.t>.8){
-        var bw=S*.7,bx=w.vx-bw/2,by=w.vy-S*.62;
+        var bw=S*.7,bx=w.vx-bw/2,by=Math.max(8,w.vy-VS/2-22);
         ctx.fillStyle="#141b2d";rr(bx-3,by-3,bw+6,16,8);ctx.fill();
         for(i=0;i<6;i++){ctx.fillStyle=i<w.hp?"#ff4d4d":"#4a4f66";rr(bx+i*bw/6+1.5,by,bw/6-3,10,4);ctx.fill();}
       }
@@ -322,9 +371,11 @@ var Runner=(function(){
       ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(b.x,b.y,S*.05,0,Math.PI*2);ctx.fill();
     });
     ctx.globalAlpha=1;
+    if(w.ph===3&&(w.st==="ask"||w.st==="hint"||(w.st==="fire"&&(w.toFire>0||w.balls.length))))drawAsk();
     if(w.ph===3&&w.t>1){
+      var say=w.st==="hint"?"Let's try that one again":"Say the letter to blast him! ("+(w.q+1)+" of 2)";
       ctx.font="700 "+Math.min(Math.max(16,H*.045),W/18)+'px "Bricolage Grotesque","Segoe UI",system-ui,sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.lineWidth=5;ctx.lineJoin="round";ctx.strokeStyle="#141b2d";ctx.strokeText("Tap or press Space to blast him!",W/2,H*.92);ctx.fillStyle="#fff";ctx.fillText("Tap or press Space to blast him!",W/2,H*.92);
+      ctx.lineWidth=5;ctx.lineJoin="round";ctx.strokeStyle="#141b2d";ctx.strokeText(say,W/2,H*.92);ctx.fillStyle="#fff";ctx.fillText(say,W/2,H*.92);
     }
   }
   function draw(){
@@ -407,8 +458,8 @@ var Runner=(function(){
     Array.prototype.forEach.call(tilesEl.children,function(t,i){
       var L=ABC[i];t.className="gt"+(g.got[L]?" ok":g.mode==="crash"&&g.hit===L?" no":"");
     });
-    var live=g.mode==="run"&&!paused&&g.brick&&g.brick.state==="coming",fight=g.mode==="win"&&g.w&&g.w.ph===3;
-    var bs=actEl.querySelectorAll("button");bs[0].disabled=!live;bs[1].disabled=!(live||fight);bs[1].lastChild.textContent=fight?"Blast!":"Got it!";
+    var live=g.mode==="run"&&!paused&&g.brick&&g.brick.state==="coming",fight=asking();
+    var bs=actEl.querySelectorAll("button");bs[0].disabled=!(live||fight);bs[1].disabled=!(live||fight);
   }
   function card(){var c=h("div",{class:"arcard"});for(var i=0;i<arguments.length;i++)if(arguments[i])c.appendChild(arguments[i]);return c;}
   function goButton(text){return h("button",{class:"big know",type:"button",onclick:go},h("kbd",{text:"Space"}),text);}
@@ -436,8 +487,8 @@ var Runner=(function(){
     optEl.appendChild(seg);
     optEl.appendChild(h("button",{class:"quiet",type:"button",text:"⏸ Pause",onclick:pause}));
   }
-  function got(){if(g.mode==="win"){shoot();return;}var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="got";hud();}
-  function notYet(){var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="fail";hud();}
+  function got(){if(g.mode==="win"){fightGot();return;}var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="got";hud();}
+  function notYet(){if(g.mode==="win"){fightMiss();return;}var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="fail";hud();}
   function pause(){if(g.mode!=="run"||paused)return;paused=true;overlay();}
   function go(){
     if(paused){paused=false;overlay();return;}
@@ -452,7 +503,7 @@ var Runner=(function(){
     if(ev.repeat)return;
     if(k==="p"){if(paused)go();else pause();return;}
     if(g.mode==="run"&&!paused){if(k==="n")notYet();else if(k!=="enter")got();}
-    else if(g.mode==="win"&&!g.shown){if(k!=="n")shoot();}
+    else if(g.mode==="win"&&!g.shown){if(k==="n")notYet();else if(k!=="enter")got();}
     else if(k===" "||k==="enter")go();
   }
   function onHide(){if(document.hidden&&g&&g.mode==="run"&&!paused)pause();}
@@ -465,7 +516,7 @@ var Runner=(function(){
       tilesEl=h("div",{class:"gtiles","aria-label":"Letters smashed this run"});
       ABC.forEach(function(L){tilesEl.appendChild(h("div",{class:"gt"},glyph(L)));});
       main.appendChild(tilesEl);
-      cv=h("canvas",{role:"img","aria-label":"A boy running toward a wall with a letter on it",onpointerdown:function(){if(g.mode==="win")shoot();}});ov=h("div",{class:"arov"});
+      cv=h("canvas",{role:"img","aria-label":"A boy running toward a wall with a letter on it"});ov=h("div",{class:"arov"});
       wrap=h("div",{class:"arwrap"},cv,ov);main.appendChild(wrap);
       ctx=cv.getContext("2d");
       actEl=h("div",{class:"actions"},
