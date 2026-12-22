@@ -1,7 +1,7 @@
 /* Alpha Runner and Letter Zoo: two capital-letter games for a young child, played with a grown-up who presses
    "Got it" when the child says the letter. Each fills the whole play area (the category rail is hidden while one is open).
    Everything is kept in this browser's local storage: ar-save (Alpha Runner), lz-save (Letter Zoo), ag-day (days in a
-   row either was played) and ag-snd (sound on or off). */
+   row either was played) and ag-snd (Letter Zoo's sound on or off). */
 (function(){
 "use strict";
 var ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -59,7 +59,8 @@ function dayText(){
   var live=day.d===dayKey(new Date())||day.d===dayKey(yesterday());
   return live&&day.n>0?" · 🔥 "+day.n+(day.n===1?" day":" days"):"";
 }
-/* Sound: short beeps made on the spot, and the browser's voice to say the letter. One switch turns both off. */
+/* Sound (Letter Zoo only; Alpha Runner is silent): short beeps made on the spot, and the browser's voice to say the
+   letter. One switch turns both off. */
 var sndOn=true,AC=null;
 try{sndOn=localStorage.getItem("ag-snd")!=="0";}catch(e){}
 function ac(){
@@ -127,15 +128,17 @@ function typing(ev){var t=ev.target;return ev.metaKey||ev.ctrlKey||ev.altKey||(t
 
 /* =====================================================================================================================
    ALPHA RUNNER
-   A boy runs to the right. A brick wall with a letter on it comes toward him; he has about 8 seconds (5 or 12 if changed)
-   to say the letter. "Got it" makes him sprint and smash through the wall. If nobody presses it in time (or "Not yet" is
-   pressed) he hits the wall, the letter is shown with its picture, and the run starts again from zero with that letter
-   coming back second. Smashing all 26 in one run wins.
+   A boy runs to the right. A brick wall with a letter on it comes toward him; he has 8 seconds (or 6, 4 or 2, picked
+   under the game) to say the letter. "Got it" makes him sprint and smash through the wall. If nobody presses it in time
+   (or "Not yet" is pressed) he hits the wall, the letter is shown with its picture, and the run starts again from zero
+   with that letter coming back second. Smashing all 26 in one run wins: an animal (dragon, eagle or unicorn) flies in,
+   he climbs on, they fight a villain (Space or a tap throws a fireball; they also fly on their own) and fly away.
+   This game is silent: no sound effects and no voice.
    ===================================================================================================================== */
 var Runner=(function(){
   var nav,main,isOpen=false,cv,ctx,wrap,ov,statEl,tilesEl,actEl,optEl,W=0,H=0,dpr=1,raf=0,lastT=0,paused=false,g=null;
   var sv=load("ar-save");
-  sv={best:Math.max(0,Math.min(26,+sv.best||0)),wins:Math.max(0,+sv.wins||0),miss:counts(sv.miss,9),T:[5,8,12].indexOf(sv.T)>=0?sv.T:8,
+  sv={best:Math.max(0,Math.min(26,+sv.best||0)),wins:Math.max(0,+sv.wins||0),miss:counts(sv.miss,9),T:[2,4,6,8].indexOf(sv.T)>=0?sv.T:8,pet:typeof sv.pet==="string"?sv.pet:"",
     last:ABC.indexOf(sv.last)>=0?sv.last:null};
   function save(){store("ar-save",sv);}
   /* Letters in random order, ones he has hit before leaning earlier, and the one that ended the last run second. */
@@ -144,7 +147,7 @@ var Runner=(function(){
     if(sv.last){a.splice(a.indexOf(sv.last),1);a.splice(1,0,sv.last);}
     return a;
   }
-  function fresh(mode){return {mode:mode,order:order(),i:0,brick:null,wait:1.2,scroll:0,t:0,run:0,parts:[],floats:[],jump:-1,ct:0,shake:0,got:{},hit:null,shown:false,sp:0};}
+  function fresh(mode){return {mode:mode,order:order(),i:0,brick:null,wait:1.2,scroll:0,t:0,run:0,parts:[],floats:[],jump:-1,ct:0,shake:0,got:{},hit:null,shown:false,sp:0,w:null};}
 
   /* sizes, all from the canvas size */
   function GY(){return Math.round(H*.8);}
@@ -152,7 +155,8 @@ var Runner=(function(){
   function RS(){return Math.min(H*.3,150)/100;}
   function BH(){return Math.min(H*.44,220);}
   function BW(){return BH()*.82;}
-  function baseSpeed(){return Math.max(50,(W+10-RX()-RS()*22)/(sv.T-1));}
+  function gap(){return Math.min(1,sv.T*.25);}   /* the pause between walls; the rest of the time the wall is on its way */
+  function baseSpeed(){return Math.max(50,(W+10-RX()-RS()*22)/(sv.T-gap()));}
 
   function smash(b){
     var x=b.x,y=GY()-BH(),bw=BW(),bh=BH(),i;
@@ -161,20 +165,57 @@ var Runner=(function(){
     for(i=0;i<12;i++)g.parts.push({x:x+bw/2,y:y+bh/2,vx:(Math.random()-.5)*700,vy:-650*Math.random()-150,r:0,vr:(Math.random()-.5)*10,
       s:18+Math.random()*20,c:CONF[i%CONF.length],life:1.3,k:"s"});
     g.floats.push({t:b.L+"!",x:x+bw/2,y:y+bh*.3,life:1.3});
-    g.got[b.L]=1;g.i++;g.jump=0;g.brick=null;g.wait=1;
+    g.got[b.L]=1;g.i++;g.jump=0;g.brick=null;g.wait=gap();
     if(sv.miss[b.L]){sv.miss[b.L]-=.5;if(sv.miss[b.L]<=0)delete sv.miss[b.L];}
     if(sv.last===b.L)sv.last=null;
     if(g.i>sv.best)sv.best=g.i;
-    sfx.smash();sfx.coin();say(b.L);
     if(g.i%5===0&&g.i<26)g.floats.push({t:g.i+" in a row! 🔥",x:W/2,y:H*.32,life:1.8,big:1});
-    if(g.i>=26){g.mode="win";g.ct=0;sv.wins++;sv.last=null;sfx.win();setTimeout(function(){if(isOpen&&g.mode==="win")say("You know all your letters!");},900);}
+    if(g.i>=26){g.mode="win";g.ct=0;sv.wins++;sv.last=null;startWin();}
     save();hud();
   }
   function crash(b){
     g.mode="crash";g.ct=0;g.shown=false;g.hit=b.L;if(!calm())g.shake=.4;
     sv.miss[b.L]=Math.min(9,(sv.miss[b.L]||0)+1);sv.last=b.L;save();
     for(var i=0;i<6;i++)g.parts.push({x:RX()+RS()*20,y:GY()-RS()*80,vx:(Math.random()-.5)*400,vy:-400*Math.random()-100,r:0,vr:5,s:16+Math.random()*10,c:"#ffd84d",life:.9,k:"s"});
-    sfx.crash();hud();
+    hud();
+  }
+  /* ---------- the victory scene. Phases: 0 the animal flies in and lands, 1 he jumps on, 2 they take off, 3 the villain
+     arrives and is hit by six fireballs, 4 the villain tumbles away, 5 they fly off and the trophy card appears. ---------- */
+  var PETS=[["🐉","dragon"],["🦅","eagle"],["🦄","unicorn"]];
+  function petSize(){return Math.min(BH()*.9,W*.36);}
+  function ease(u){u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);}
+  function startWin(){
+    var c=PETS.filter(function(p){return p[1]!==sv.pet;}),p=c[Math.floor(Math.random()*c.length)];
+    sv.pet=p[1];
+    if(calm()){g.w=null;return;}
+    g.w={pet:p,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],auto:0,cool:0,flash:0};
+    g.floats.push({t:"He found "+(p[1]==="eagle"?"an ":"a ")+p[1]+"!",x:W/2,y:H*.3,life:2.4,big:1});
+  }
+  function fire(){var w=g.w;if(w.hp-w.balls.length<=0)return;w.cool=.16;w.balls.push({x:w.ax+petSize()*.45,y:w.ay});}
+  function shoot(){var w=g.w;if(!w||w.ph!==3||w.t<1||w.cool>0)return;fire();}
+  function stepWin(dt){
+    var w=g.w,S=petSize(),LX=RX()+S*.95,LY=GY()-S*.42,FX=W*.28,FY=H*.44,u,i;
+    w.t+=dt;if(w.cool>0)w.cool-=dt;if(w.flash>0)w.flash-=dt;
+    function nextPh(){w.ph++;w.t=0;hud();}
+    if(w.ph===0){u=ease(w.t/1.4);w.ax=W+S+(LX-W-S)*u;w.ay=H*.1+(LY-H*.1)*u;if(w.t>2)nextPh();}
+    else if(w.ph===1){w.ax=LX;w.ay=LY;if(w.t>.8)nextPh();}
+    else if(w.ph===2){u=ease(w.t/1.2);w.ax=LX+(FX-LX)*u;w.ay=LY+(FY-LY)*u;g.scroll+=520*u*dt;
+      if(w.t>1.2){nextPh();g.floats.push({t:"Oh no, a villain!",x:W/2,y:H*.2,life:2,big:1});}}
+    else if(w.ph===3){
+      w.ax=FX;w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;
+      w.vx=W+S+(W*.78-W-S)*ease(w.t);w.vy=H*.36+Math.sin(g.t*3)*H*.04;
+      if(w.t>1){w.auto-=dt;if(w.auto<=0){w.auto=.8;fire();}}
+      for(i=w.balls.length-1;i>=0;i--){
+        var b=w.balls[i];b.x+=Math.max(700,W*1.2)*dt;
+        if(b.x>=w.vx-S*.3){
+          w.balls.splice(i,1);w.hp--;w.flash=.25;g.shake=.15;
+          for(var k=0;k<8;k++)g.parts.push({x:w.vx,y:w.vy,vx:(Math.random()-.5)*600,vy:-500*Math.random()-100,r:0,vr:8,s:14+Math.random()*16,c:CONF[k%CONF.length],life:1,k:"s"});
+        }
+      }
+      if(w.hp<=0){nextPh();w.balls=[];g.floats.push({t:"He beat the villain!",x:W/2,y:H*.22,life:2.6,big:1});}
+    }
+    else if(w.ph===4){w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;w.vr+=14*dt;w.vx+=W*.12*dt;w.vy+=H*1.5*w.t*dt;w.vs=Math.max(.25,1-w.t*.45);if(w.t>1.8)nextPh();}
+    else{g.scroll+=520*dt;w.ax+=W*(.15+w.t*.7)*dt;w.ay-=H*.22*dt;if(!g.shown&&w.t>1.9){g.shown=true;g.cardAt=g.ct;overlay();}}
   }
   function step(dt){
     g.t+=dt;
@@ -191,10 +232,10 @@ var Runner=(function(){
     }else if(g.mode==="ready"){g.scroll+=40*dt;g.run+=dt*9;}
     else{
       g.ct+=dt;
-      if(g.mode==="crash"&&!g.shown&&g.ct>.9){g.shown=true;overlay();say(g.hit+". "+g.hit+(WORD[g.hit][2]?" is in ":" is for ")+WORD[g.hit][1]);}
+      if(g.mode==="crash"&&!g.shown&&g.ct>.9){g.shown=true;overlay();}
       if(g.mode==="win"){
-        if(!g.shown&&g.ct>1.2){g.shown=true;overlay();}
-        if(!calm()&&Math.random()<dt*40)g.parts.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*120,vy:60+Math.random()*120,r:0,vr:(Math.random()-.5)*10,s:10+Math.random()*14,c:CONF[Math.floor(Math.random()*CONF.length)],life:3,k:Math.random()<.3?"s":"b"});
+        if(g.w)stepWin(dt);else if(!g.shown&&g.ct>1.2){g.shown=true;g.cardAt=g.ct;overlay();}
+        if(!calm()&&(!g.w||g.w.ph>=4)&&Math.random()<dt*40)g.parts.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*120,vy:60+Math.random()*120,r:0,vr:(Math.random()-.5)*10,s:10+Math.random()*14,c:CONF[Math.floor(Math.random()*CONF.length)],life:3,k:Math.random()<.3?"s":"b"});
       }
     }
     g.sp=sp;
@@ -234,17 +275,19 @@ var Runner=(function(){
     for(var i=0;i<10;i++){var a=i*Math.PI/5-Math.PI/2,r=i%2?s*.22:s*.5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}
     ctx.closePath();ctx.fill();ctx.restore();
   }
-  function drawBoy(){
-    var s=RS(),x=RX(),y=GY(),p=g.run,down=g.mode==="crash",jy=0,INK="#141b2d";
-    if(g.jump>=0){var jt=g.jump/.5;jy=4*jt*(1-jt)*s*46;}
-    if(g.mode==="win")jy=Math.abs(Math.sin(g.t*6))*s*30;
+  /* o places him somewhere other than the track: {x,y} are his feet, ride sits him on the animal. */
+  function drawBoy(o){
+    o=o||{};
+    var s=RS()*(o.x!=null?.85:1),x=o.x!=null?o.x:RX(),y=o.y!=null?o.y:GY(),p=g.run,down=g.mode==="crash",won=g.mode==="win",jy=0,INK="#141b2d";
+    if(g.jump>=0&&!won){var jt=g.jump/.5;jy=4*jt*(1-jt)*s*46;}
+    if(won&&o.x==null)jy=Math.abs(Math.sin(g.t*6))*s*30;
     ctx.save();ctx.translate(x,y);
-    ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,3*s,(26-jy/(s*4))*s,5*s,0,0,Math.PI*2);ctx.fill();
+    if(o.x==null){ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,3*s,(26-jy/(s*4))*s,5*s,0,0,Math.PI*2);ctx.fill();}
     ctx.translate(0,-jy);ctx.scale(s,s);
     if(down){var f=Math.min(1,g.ct/.35);ctx.translate(-26*f,0);ctx.rotate(-1.35*f);}
-    else ctx.rotate(g.mode==="win"?0:.13);
+    else ctx.rotate(won?0:.13);
     ctx.lineCap="round";ctx.lineJoin="round";
-    var sw=down?.2:g.mode==="win"?.25:Math.sin(p),sw2=down?-.3:g.mode==="win"?-.25:Math.sin(p+Math.PI);
+    var sw=down?.2:o.ride?1.2:won?.25:Math.sin(p),sw2=down?-.3:o.ride?1:won?-.25:Math.sin(p+Math.PI);
     /* cape */
     var fl=Math.sin(g.t*14)*5;
     ctx.fillStyle="#ffc93c";ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-6,-76);ctx.quadraticCurveTo(-30,-70+fl,-46,-52+fl);ctx.lineTo(-38,-40-fl);ctx.quadraticCurveTo(-22,-50,-8,-48);ctx.closePath();ctx.fill();ctx.stroke();
@@ -257,11 +300,11 @@ var Runner=(function(){
     leg(sw2*.9,"#22347a");leg(sw*.9,"#2f43c4");
     /* back arm */
     function arm(a){ctx.strokeStyle="#c98a5a";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(1,-68);ctx.lineTo(1+Math.sin(a)*22,-68+Math.cos(a)*20);ctx.stroke();}
-    arm(g.mode==="win"?2.6:sw*1.1);
+    arm(won?2.6:sw*1.1);
     /* body */
     ctx.fillStyle="#e23b3b";ctx.strokeStyle=INK;ctx.lineWidth=2.5;rr(-12,-78,25,40,9);ctx.fill();ctx.stroke();
     ctx.fillStyle="#ffc93c";star(1,-58,14,"#ffc93c",0);
-    arm(g.mode==="win"?-2.6:sw2*1.1);
+    arm(o.ride?1.3:won?-2.6:sw2*1.1);
     /* head */
     ctx.fillStyle="#c98a5a";ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(3,-93,16,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle="#2a1b12";ctx.beginPath();ctx.arc(3,-93,16,Math.PI*1.02,Math.PI*1.95);ctx.quadraticCurveTo(6,-102,-13,-95);ctx.closePath();ctx.fill();
@@ -270,6 +313,41 @@ var Runner=(function(){
     else{ctx.beginPath();ctx.arc(10,-94,2.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(8,-88,5,.1,Math.PI*.8);ctx.stroke();}
     ctx.restore();
     if(down&&!calm()){for(var i=0;i<3;i++){var a=g.t*5+i*2.1;star(x-s*90+Math.cos(a)*s*26,y-s*42+Math.sin(a)*s*9,s*22,"#ffd84d",a);}}
+  }
+  function emoji(ch,x,y,size,flip,rot){
+    ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(flip)ctx.scale(-1,1);
+    ctx.font=size+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#141b2d";ctx.fillText(ch,0,0);
+    ctx.restore();
+  }
+  function drawWin(){
+    var w=g.w,S=petSize(),ax=w.ax,ay=w.ay,seatX=ax-S*.02,seatY=ay-S*.12,i;
+    if(w.ph===3||w.ph===4){
+      var hitx=w.flash>0?(Math.random()-.5)*16:0;
+      if(w.ph===3){
+        ctx.fillStyle="#3d4258";[[0,0,.62,.2],[-.3,-.08,.32,.2],[.32,-.06,.3,.18]].forEach(function(e){ctx.beginPath();ctx.ellipse(w.vx+S*e[0],w.vy+S*(.42+e[1]),S*e[2],S*e[3],0,0,Math.PI*2);ctx.fill();});
+      }
+      ctx.globalAlpha=w.flash>0&&Math.floor(g.t*30)%2?.35:1;
+      emoji("🦹‍♂️",w.vx+hitx,w.vy,S*.8*w.vs,false,w.vr);
+      ctx.globalAlpha=1;
+      if(w.ph===3&&w.t>.8){
+        var bw=S*.7,bx=w.vx-bw/2,by=w.vy-S*.62;
+        ctx.fillStyle="#141b2d";rr(bx-3,by-3,bw+6,16,8);ctx.fill();
+        for(i=0;i<6;i++){ctx.fillStyle=i<w.hp?"#ff4d4d":"#4a4f66";rr(bx+i*bw/6+1.5,by,bw/6-3,10,4);ctx.fill();}
+      }
+    }
+    emoji(w.pet[0],ax,ay,S,true,w.ph>=2?-.08:0);
+    if(w.ph===0)drawBoy();
+    else if(w.ph===1){var u=ease(w.t/.6);drawBoy({x:RX()+(seatX-RX())*u,y:GY()+(seatY-GY())*u-Math.sin(Math.PI*u)*S*.45,ride:u>.95});}
+    else drawBoy({x:seatX,y:seatY,ride:true});
+    w.balls.forEach(function(b){
+      for(i=3;i>=0;i--){ctx.globalAlpha=i?.25:1;ctx.fillStyle=i?"#ff8a3d":"#ff5a1f";ctx.beginPath();ctx.arc(b.x-i*S*.09,b.y,S*(.1-i*.018),0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(b.x,b.y,S*.05,0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+    if(w.ph===3&&w.t>1){
+      ctx.font="700 "+Math.min(Math.max(16,H*.045),W/18)+'px "Bricolage Grotesque","Segoe UI",system-ui,sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.lineWidth=5;ctx.lineJoin="round";ctx.strokeStyle="#141b2d";ctx.strokeText("Tap or press Space to blast him!",W/2,H*.92);ctx.fillStyle="#fff";ctx.fillText("Tap or press Space to blast him!",W/2,H*.92);
+    }
   }
   function draw(){
     var th=THEMES[Math.floor(Math.min(25,g.i)/6)%THEMES.length],gy=GY(),k,x,i;
@@ -312,7 +390,7 @@ var Runner=(function(){
       ctx.fillStyle=b.state==="got"?"#bff2cf":"#fff8e6";ctx.strokeStyle="#141b2d";ctx.lineWidth=4;rr(bx+(bw-pw)/2,by+(bh-ph)/2,pw,ph,14);ctx.fill();ctx.stroke();
       letter(b.L,bx+bw/2,gy-bh/2,ph*.86,b.state==="got"?"#1c7c4a":"#141b2d");
     }
-    drawBoy();
+    if(g.mode==="win"&&g.w)drawWin();else drawBoy();
     g.parts.forEach(function(p){
       ctx.globalAlpha=Math.min(1,p.life*2);
       if(p.k==="s")star(p.x,p.y,p.s,p.c,p.r);
@@ -321,7 +399,7 @@ var Runner=(function(){
     ctx.globalAlpha=1;
     g.floats.forEach(function(f){
       ctx.globalAlpha=Math.min(1,f.life*1.6);
-      var fs=f.big?Math.max(26,H*.09):Math.max(34,BH()*.4);
+      var fs=f.big?Math.min(Math.max(26,H*.09),W/11):Math.max(34,BH()*.4);
       ctx.font="700 "+fs+'px "Bricolage Grotesque","Segoe UI",system-ui,sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
       ctx.lineWidth=6;ctx.strokeStyle="#141b2d";ctx.lineJoin="round";ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.big?"#ffd84d":"#ffffff";ctx.fillText(f.t,f.x,f.y);
     });
@@ -351,8 +429,8 @@ var Runner=(function(){
     Array.prototype.forEach.call(tilesEl.children,function(t,i){
       var L=ABC[i];t.className="gt"+(g.got[L]?" ok":g.mode==="crash"&&g.hit===L?" no":"");
     });
-    var live=g.mode==="run"&&!paused&&g.brick&&g.brick.state==="coming";
-    Array.prototype.forEach.call(actEl.querySelectorAll("button"),function(b){b.disabled=!live;});
+    var live=g.mode==="run"&&!paused&&g.brick&&g.brick.state==="coming",fight=g.mode==="win"&&g.w&&g.w.ph===3;
+    var bs=actEl.querySelectorAll("button");bs[0].disabled=!live;bs[1].disabled=!(live||fight);bs[1].lastChild.textContent=fight?"Blast!":"Got it!";
   }
   function card(){var c=h("div",{class:"arcard"});for(var i=0;i<arguments.length;i++)if(arguments[i])c.appendChild(arguments[i]);return c;}
   function goButton(text){return h("button",{class:"big know",type:"button",onclick:go},h("kbd",{text:"Space"}),text);}
@@ -369,25 +447,25 @@ var Runner=(function(){
       c=card(h("div",{class:"hint",text:"Bonk! That one was"}),pc[0],pc[1],
         h("div",{class:"hint",text:(g.i?"Smashed "+g.i+" this run":"No walls yet this run")+" · best "+sv.best+". "+g.hit+" comes back early next run."}),goButton("Try again"));
     }else if(g.mode==="win"&&g.shown)c=card(h("div",{class:"arpic","aria-hidden":"true",text:"🏆"}),h("div",{class:"artitle",text:"All 26 letters!"}),
-      h("div",{class:"hint",text:"Every wall smashed in one run."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
+      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", the villain beaten, and away on "+(sv.pet==="eagle"?"an ":"a ")+sv.pet:"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
     ov.hidden=!c;if(c)ov.appendChild(c);
     hud();
   }
   function options(){
     optEl.textContent="";
-    optEl.appendChild(soundButton(options));
-    optEl.appendChild(h("button",{class:"quiet",type:"button",text:"⏱ "+sv.T+" seconds a letter",title:"Change how long he gets for each letter",onclick:function(){sv.T=sv.T===8?12:sv.T===12?5:8;save();options();}}));
+    var seg=h("div",{class:"gseg",role:"group","aria-label":"Seconds for each letter"},h("span",{text:"⏱ Seconds a letter"}));
+    [2,4,6,8].forEach(function(n){seg.appendChild(h("button",{type:"button","aria-pressed":sv.T===n?"true":"false",text:String(n),onclick:function(){sv.T=n;save();options();}}));});
+    optEl.appendChild(seg);
     optEl.appendChild(h("button",{class:"quiet",type:"button",text:"⏸ Pause",onclick:pause}));
   }
-  function got(){var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="got";sfx.dash();hud();}
+  function got(){if(g.mode==="win"){shoot();return;}var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="got";hud();}
   function notYet(){var b=g.brick;if(paused||g.mode!=="run"||!b||b.state!=="coming")return;b.state="fail";hud();}
   function pause(){if(g.mode!=="run"||paused)return;paused=true;overlay();}
   function go(){
-    ac();
     if(paused){paused=false;overlay();return;}
     if(g.mode==="run")return;
-    if((g.mode==="crash"&&(!g.shown||g.ct<1.6))||(g.mode==="win"&&!g.shown))return;   /* so mashing the key cannot skip the letter */
-    hush();g=fresh("run");dayTick();overlay();
+    if((g.mode==="crash"&&(!g.shown||g.ct<1.6))||(g.mode==="win"&&(!g.shown||g.ct<g.cardAt+1.5)))return;   /* so mashing the key cannot skip the letter */
+    g=fresh("run");dayTick();overlay();
   }
   function onKey(ev){
     if(!isOpen||typing(ev))return;
@@ -396,6 +474,7 @@ var Runner=(function(){
     if(ev.repeat)return;
     if(k==="p"){if(paused)go();else pause();return;}
     if(g.mode==="run"&&!paused){if(k==="n")notYet();else if(k!=="enter")got();}
+    else if(g.mode==="win"&&!g.shown){if(k!=="n")shoot();}
     else if(k===" "||k==="enter")go();
   }
   function onHide(){if(document.hidden&&g&&g.mode==="run"&&!paused)pause();}
@@ -408,7 +487,7 @@ var Runner=(function(){
       tilesEl=h("div",{class:"gtiles","aria-label":"Letters smashed this run"});
       ABC.forEach(function(L){tilesEl.appendChild(h("div",{class:"gt"},glyph(L)));});
       main.appendChild(tilesEl);
-      cv=h("canvas",{role:"img","aria-label":"A boy running toward a wall with a letter on it"});ov=h("div",{class:"arov"});
+      cv=h("canvas",{role:"img","aria-label":"A boy running toward a wall with a letter on it",onpointerdown:function(){if(g.mode==="win")shoot();}});ov=h("div",{class:"arov"});
       wrap=h("div",{class:"arwrap"},cv,ov);main.appendChild(wrap);
       ctx=cv.getContext("2d");
       actEl=h("div",{class:"actions"},
@@ -423,7 +502,7 @@ var Runner=(function(){
     },
     close:function(){
       if(!isOpen)return;
-      isOpen=false;cancelAnimationFrame(raf);hush();
+      isOpen=false;cancelAnimationFrame(raf);
       window.removeEventListener("resize",resize);document.removeEventListener("keydown",onKey);document.removeEventListener("visibilitychange",onHide);
       takeOver(nav,false);wrap=cv=ctx=null;
     }

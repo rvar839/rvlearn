@@ -48,15 +48,16 @@ The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natur
 
 ## Alpha Runner and Letter Zoo
 
-Two full-size games for the 26 capital letters, both in `games.js`. A grown-up plays along: the child says the letter and the grown-up presses Space (or Y, or the Got it button) if he knew it, N if not. A voice says the letter and there are sound effects; "Sound on" under the game turns both off. Both count the days in a row either was played.
+Two full-size games for the 26 capital letters, both in `games.js`. A grown-up plays along: the child says the letter and the grown-up presses Space (or Y, or the Got it button) if he knew it, N if not. Alpha Runner is silent. In Letter Zoo a voice says the letter and there are sound effects; "Sound on" under that game turns both off. Both count the days in a row either was played.
 
-**Alpha Runner.** A boy runs toward a brick wall with a letter on it. He has about 8 seconds to say it (5 or 12 with the button under the game).
+**Alpha Runner.** A boy runs toward a brick wall with a letter on it. He has 8 seconds to say it, or 6, 4 or 2: pick with the buttons under the game.
 
 - Got it: the runner sprints and smashes through the wall, and the next wall comes a second later.
 - Not yet, or nobody presses in time: he hits the wall, the letter is shown with its picture ("B is for Bear", the same pictures as Vayu Learn), and the run starts again from zero.
 - The letter that ended a run comes back second in the next run, and letters he has hit before come earlier in the order.
-- Smashing all 26 in one run wins a trophy. The scenery changes every six letters. P pauses; the game also pauses when the tab is hidden.
-- Saved as `ar-save`: best run, trophies, how often each letter was hit, and the seconds per letter.
+- Smashing all 26 in one run wins. A dragon, eagle or unicorn (a different one from last time) flies in, he climbs on and they take off, a villain arrives, and six fireballs beat him: Space, a tap on the picture or the Blast button throws one, and one also flies by itself every second or so. Then they fly away and the trophy card appears.
+- The scenery changes every six letters. P pauses; the game also pauses when the tab is hidden.
+- Saved as `ar-save`: best run, trophies, how often each letter was hit, the seconds per letter, and the last animal.
 
 **Letter Zoo.** An egg shows a letter, with no timer.
 
