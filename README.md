@@ -2,13 +2,15 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has three sections, picked from the side menu (a row of tabs on a narrow screen):
+The site has five sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
-3. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
+3. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
+4. **Letter Zoo**: hatch an animal for each capital letter by saying the letter on the egg.
+5. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map) and `cdip.js` (CDIP Top 250).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `games.js` (Alpha Runner and Letter Zoo) and `cdip.js` (CDIP Top 250).
 
 ## Vayu Learn: how it plays
 
@@ -43,6 +45,27 @@ History and progress are kept in the browser's local storage (`wc-stats`, `wc-ru
 The landmarks are drawn by hand in `world.js` (the `LAND` list) from rough coordinates: a river or mountain range is a line through a few points, a sea is an ellipse that only shows where there is water, a desert is an ellipse over the land. They show where the thing is, not its exact outline. To change the list or its order, edit `LAND`.
 
 The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth 1:50m, public domain). Borders between countries are worked out from the shapes that share an edge in that file. Tuvalu is not in the file and is shown as a point; the Antarctic mainland is not in the file either and is drawn from a rough outline. Northern Cyprus and Somaliland are drawn as part of Cyprus and Somalia.
+
+## Alpha Runner and Letter Zoo
+
+Two full-size games for the 26 capital letters, both in `games.js`. A grown-up plays along: the child says the letter and the grown-up presses Space (or Y, or the Got it button) if he knew it, N if not. A voice says the letter and there are sound effects; "Sound on" under the game turns both off. Both count the days in a row either was played.
+
+**Alpha Runner.** A boy runs toward a brick wall with a letter on it. He has about 8 seconds to say it (5 or 12 with the button under the game).
+
+- Got it: the runner sprints and smashes through the wall, and the next wall comes a second later.
+- Not yet, or nobody presses in time: he hits the wall, the letter is shown with its picture ("B is for Bear", the same pictures as Vayu Learn), and the run starts again from zero.
+- The letter that ended a run comes back second in the next run, and letters he has hit before come earlier in the order.
+- Smashing all 26 in one run wins a trophy. The scenery changes every six letters. P pauses; the game also pauses when the tab is hidden.
+- Saved as `ar-save`: best run, trophies, how often each letter was hit, and the seconds per letter.
+
+**Letter Zoo.** An egg shows a letter, with no timer.
+
+- Got it: the egg cracks and that letter's animal hops out and goes on the shelf with a star, up to three. About one egg in six is golden and gives two stars.
+- Not yet: the letter is shown with its animal, and the egg comes back two eggs later.
+- A basket is 10 eggs, chosen to favour letters with the fewest stars and those missed lately. The zoo is complete when all 26 animals have three stars.
+- Saved as `lz-save`: stars and recent misses per letter. "Start the zoo over" empties it.
+
+The animals are in the `ZOO` list and the runner's pictures in the `WORD` list at the top of `games.js`.
 
 ## CDIP Top 250
 

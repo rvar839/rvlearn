@@ -221,6 +221,45 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 /* A phone with its keyboard up leaves little height: drop what is not needed so the map keeps as much as it can. */
 @media (max-height:520px) and (max-width:899px){.under{display:none}.bar{min-height:30px}.wfb{min-height:0;padding-bottom:4px}.wmap{min-height:90px}.cats .pr{display:none}}
 @media (prefers-reduced-motion:reduce){.win.shake{animation:none}}
+/* ---------- Alpha Runner and Letter Zoo (games.js): full-size games, no category rail ---------- */
+#gfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+#gfx i{position:absolute;left:0;top:0;font-style:normal;line-height:1;will-change:transform}
+.big:disabled{opacity:.45;cursor:default}
+.gopts{display:flex;justify-content:center;flex-wrap:wrap;gap:0 6px;min-height:44px}
+.gtiles{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;padding:2px 0 8px}
+.gt{aspect-ratio:1;min-width:0;display:flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:clamp(10px,1.5vw,17px)}
+.gt.ok{background:var(--good);border-color:var(--good);color:var(--bg)}
+.gt.no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.arwrap{position:relative;flex:1;min-height:170px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#7cc8ff}
+.arwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.arov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(10,14,30,.4)}
+.arov[hidden]{display:none}
+.arcard{max-width:min(94%,470px);max-height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:16px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.3);animation:lmnin .4s cubic-bezier(.2,1.4,.4,1) both}
+.arcard .lmn{font-size:clamp(56px,15vh,120px)}
+.arcard .big{align-self:stretch;flex:none;padding:0 22px;margin-top:4px}
+.arpic{font-size:clamp(40px,9vh,64px);line-height:1}
+.artitle{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.1}
+.zwrap{flex:1;min-height:0;display:flex;gap:14px;padding-top:6px}
+.zstage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.zegg{--s:clamp(150px,36vh,290px);position:relative;flex:none;width:calc(var(--s)*.78);height:var(--s);border-radius:50%/60% 60% 40% 40%;display:flex;align-items:center;justify-content:center;border:4px solid #141b2d;box-shadow:inset -14px -18px 0 rgba(0,0,0,.09),0 12px 0 -5px rgba(0,0,0,.14);color:#141b2d;font-family:var(--display);font-weight:700;font-size:calc(var(--s)*.5);line-height:1;transform-origin:50% 92%;animation:zwob 1.5s ease-in-out infinite alternate}
+.zegg.gold{box-shadow:inset -14px -18px 0 rgba(0,0,0,.09),0 0 0 6px rgba(255,216,77,.45),0 0 46px 10px rgba(255,200,40,.75);animation:zwob .7s ease-in-out infinite alternate}
+.zegg.crack{animation:zshake .12s linear infinite}
+.zcrk{position:absolute;inset:0;pointer-events:none}.zcrk svg{display:block;width:100%;height:100%}
+@keyframes zwob{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes zshake{0%,100%{transform:translateX(-7px) rotate(-7deg)}50%{transform:translateX(7px) rotate(7deg)}}
+.zstars{font-size:40px;line-height:1;letter-spacing:4px;color:var(--warn);animation:lmnin .5s .25s cubic-bezier(.2,1.4,.4,1) both}
+.zrow{font-size:clamp(28px,5vw,44px);line-height:1.25;max-width:12em}
+.zshelf{flex:none;display:grid;grid-template-columns:repeat(4,60px);grid-auto-rows:minmax(0,60px);gap:5px;align-content:center}
+.zt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:25px;line-height:1}
+.zt .zl{position:absolute;left:5px;top:4px;font-size:11px;font-weight:700;color:var(--muted)}
+.zt .zs{font-size:9px;letter-spacing:1px;margin-top:3px;color:var(--warn-ink)}
+.zt.none{border-style:dashed;color:var(--muted);font-family:var(--display);font-weight:700;font-size:22px;opacity:.75}
+.zt.gold{border-color:var(--warn);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn)}
+.zt.pop{z-index:1;animation:lpop .5s .1s ease-out both}
+@media (max-width:719px){.zwrap{flex-direction:column;gap:8px}.zshelf{grid-template-columns:repeat(9,1fr);grid-auto-rows:38px;gap:4px}.zt{font-size:18px;border-radius:9px}.zt .zl{display:none}.zt .zs{font-size:7px;margin-top:1px}.zt.none{font-size:16px}
+  .zegg{--s:clamp(120px,26vh,290px)}.zstars{font-size:30px}.gtiles{grid-template-columns:repeat(13,1fr)}.gt{font-size:13px}.arcard{padding:12px 14px}.artitle{font-size:24px}}
+@media (max-width:899px){.apps{overflow-x:auto}.app{flex:1 0 auto;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){.zegg,.zegg.gold,.zegg.crack,.zstars,.arcard,.zt.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -229,6 +268,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   <div class="brand">RV Learn</div>
   <button class="app" type="button" data-app="vayu" aria-pressed="true"><span class="ai" aria-hidden="true">🚀</span><span>Vayu Learn</span></button>
   <button class="app" type="button" data-app="world" aria-pressed="false"><span class="ai" aria-hidden="true">🌍</span><span>World Countries</span></button>
+  <button class="app" type="button" data-app="runner" aria-pressed="false"><span class="ai" aria-hidden="true">🏃</span><span>Alpha Runner</span></button>
+  <button class="app" type="button" data-app="zoo" aria-pressed="false"><span class="ai" aria-hidden="true">🥚</span><span>Letter Zoo</span></button>
   <button class="app" type="button" data-app="cdip" aria-pressed="false"><span class="ai" aria-hidden="true">🩺</span><span>CDIP Top 250</span></button>
 </nav>
 <div class="work">
@@ -238,6 +279,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 </div>
 <script src="world.js"></script>
 <script src="cdip.js"></script>
+<script src="games.js"></script>
 <script>
 (function(){
 "use strict";
@@ -256,10 +298,10 @@ var SETS=[
 function isNumeral(L){return /^n\d$/.test(L);}
 function lab(L){return isNumeral(L)?L.slice(1):L;}
 var cat=SETS[0],rounds={},s=null,view="play",clearArm=false;
-/* The side menu. "vayu" is this letters and numbers game. The other sections live in their own files (world.js, cdip.js)
-   and draw into the same two boxes (the category rail and the main area); each offers open(rail, main) and close().
+/* The side menu. "vayu" is this letters and numbers game. The other sections live in their own files (world.js, cdip.js
+   and games.js) and draw into the same two boxes (the category rail and the main area); each offers open(rail, main) and close().
    While one of them is open this game ignores the keyboard. */
-var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP"};
+var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP",runner:"AlphaRunner",zoo:"LetterZoo"};
 function setApp(a){
   if(a===app||lbusy)return;
   if(a!=="vayu"&&!(MODS[a]&&window[MODS[a]]))return;
