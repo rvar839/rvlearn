@@ -50,14 +50,15 @@ The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natur
 
 Two full-size games for the 26 capital letters, both in `games.js`. A grown-up plays along: the child says the letter and the grown-up presses Space (or Y, or the Got it button) if he knew it, N if not. Alpha Runner is silent. In Letter Zoo a voice says the letter and there are sound effects; "Sound on" under that game turns both off. Both count the days in a row either was played.
 
-**Alpha Runner.** A boy runs toward a brick wall with a letter on it. He has 8 seconds to say it, or 6, 4 or 2: pick with the buttons under the game.
+**Alpha Runner.** A boy runs toward a brick wall with a letter on it. He has 8 seconds to say it, or 6, 4, 3 or 2: pick with the buttons under the game.
 
 - Got it: the runner sprints and smashes through the wall, and the next wall comes a second later.
 - Not yet, or nobody presses in time: he hits the wall, the letter is shown with its picture ("B is for Bear", the same pictures as Vayu Learn), and the run starts again from zero.
 - The letter that ended a run comes back second in the next run, and letters he has hit before come earlier in the order.
 - Smashing all 26 in one run wins. A dragon, eagle or unicorn (a different one from last time) flies in, he climbs on and they take off, a villain arrives, and six fireballs beat him: Space, a tap on the picture or the Blast button throws one, and one also flies by itself every second or so. Then they fly away and the trophy card appears.
+- Pictures for the win: put image files (png, jpg, webp, gif or svg) in `runner/creatures` and `runner/villains`. When a folder has three or more pictures the game uses them instead of the drawn animal or villain; with one or two, the drawn ones stay in the mix. A different one comes each win. It reads the list of files from this GitHub repository when the game opens, so no code changes are needed. Creatures should face right and villains left. A file name made of words (`ice-dragon.png`) is shown as the name; other names are not shown.
 - The scenery changes every six letters. P pauses; the game also pauses when the tab is hidden.
-- Saved as `ar-save`: best run, trophies, how often each letter was hit, the seconds per letter, and the last animal.
+- Saved as `ar-save`: best run, trophies, how often each letter was hit, the seconds per letter, and the last animal and villain. `ar-pics` remembers the list of picture files.
 
 **Letter Zoo.** An egg shows a letter, with no timer.
 

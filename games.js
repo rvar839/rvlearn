@@ -128,18 +128,20 @@ function typing(ev){var t=ev.target;return ev.metaKey||ev.ctrlKey||ev.altKey||(t
 
 /* =====================================================================================================================
    ALPHA RUNNER
-   A boy runs to the right. A brick wall with a letter on it comes toward him; he has 8 seconds (or 6, 4 or 2, picked
+   A boy runs to the right. A brick wall with a letter on it comes toward him; he has 8 seconds (or 6, 4, 3 or 2, picked
    under the game) to say the letter. "Got it" makes him sprint and smash through the wall. If nobody presses it in time
    (or "Not yet" is pressed) he hits the wall, the letter is shown with its picture, and the run starts again from zero
    with that letter coming back second. Smashing all 26 in one run wins: an animal (dragon, eagle or unicorn) flies in,
    he climbs on, they fight a villain (Space or a tap throws a fireball; they also fly on their own) and fly away.
-   The victory scene always plays, even when the device asks for reduced motion (only the confetti and shaking are dropped).
+   Pictures put in the folders runner/creatures and runner/villains replace the drawn animal and villain, a different one
+   each win (see PICS below). The victory scene always plays, even when the device asks for reduced motion (only the confetti and shaking are dropped).
    This game is silent: no sound effects and no voice.
    ===================================================================================================================== */
 var Runner=(function(){
   var nav,main,isOpen=false,cv,ctx,wrap,ov,statEl,tilesEl,actEl,optEl,W=0,H=0,dpr=1,raf=0,lastT=0,paused=false,g=null;
+  var SECS=[2,3,4,6,8];
   var sv=load("ar-save");
-  sv={best:Math.max(0,Math.min(26,+sv.best||0)),wins:Math.max(0,+sv.wins||0),miss:counts(sv.miss,9),T:[2,4,6,8].indexOf(sv.T)>=0?sv.T:8,pet:typeof sv.pet==="string"?sv.pet:"",
+  sv={best:Math.max(0,Math.min(26,+sv.best||0)),wins:Math.max(0,+sv.wins||0),miss:counts(sv.miss,9),T:SECS.indexOf(sv.T)>=0?sv.T:8,pet:typeof sv.pet==="string"?sv.pet:"",vil:typeof sv.vil==="string"?sv.vil:"",
     last:ABC.indexOf(sv.last)>=0?sv.last:null};
   function save(){store("ar-save",sv);}
   /* Letters in random order, ones he has hit before leaning earlier, and the one that ended the last run second. */
@@ -182,14 +184,46 @@ var Runner=(function(){
   }
   /* ---------- the victory scene. Phases: 0 the animal flies in and lands, 1 he jumps on, 2 they take off, 3 the villain
      arrives and is hit by six fireballs, 4 the villain tumbles away, 5 they fly off and the trophy card appears. ---------- */
-  var PETS=[["🐉","dragon"],["🦅","eagle"],["🦄","unicorn"]];
+  var PETS=[{k:"dragon",n:"dragon",e:"🐉"},{k:"eagle",n:"eagle",e:"🦅"},{k:"unicorn",n:"unicorn",e:"🦄"}],VILS=[{k:"villain",n:"",e:"🦹‍♂️"}];
+  /* PICS: picture files in runner/creatures and runner/villains (png, jpg, webp, gif or svg). The list of files is read
+     from the site's GitHub repository each time the game opens (at most every five minutes) and remembered, so a picture
+     added to a folder shows up by itself. When a folder has three or more pictures they are used instead of the drawn ones; with
+     one or two, the drawn ones stay in the mix. A different one comes each win. A file name made of words ("ice-dragon.png") is used as the name on screen; other names are not shown. */
+  var REPO="rvar839/rvlearn",pics={creatures:[],villains:[]};
+  function picName(f){var n=f.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").trim().toLowerCase();return /^[a-z]+( [a-z]+){0,3}$/.test(n)&&!/^(img|image|photo|pic|picture|download|untitled|screenshot|file|creature|villain)\b/.test(n)?n:"";}
+  function usePics(paths){
+    ["creatures","villains"].forEach(function(kind){
+      var have={};pics[kind].forEach(function(o){have[o.k]=o;});
+      pics[kind]=paths.filter(function(q){return q.indexOf("runner/"+kind+"/")===0;}).map(function(q){
+        if(have[q])return have[q];
+        var o={k:q,n:picName(q.split("/").pop()),img:new Image()};
+        o.img.src=q.split("/").map(encodeURIComponent).join("/");return o;});
+    });
+  }
+  function loadPics(){
+    var c=load("ar-pics"),list=Array.isArray(c.list)?c.list.filter(function(q){return typeof q==="string";}):[];
+    usePics(list);
+    if(!window.fetch||Date.now()-(+c.at||0)<3e5)return;
+    fetch("https://api.github.com/repos/"+REPO+"/git/trees/main?recursive=1").then(function(r){return r.ok?r.json():null;}).then(function(j){
+      if(!j||!Array.isArray(j.tree))return;
+      var l=j.tree.filter(function(e){return e.type==="blob"&&/^runner\/(creatures|villains)\/[^\/]+\.(png|jpe?g|webp|gif|svg)$/i.test(e.path);}).map(function(e){return e.path;});
+      store("ar-pics",{at:Date.now(),list:l});usePics(l);
+    }).catch(function(){});
+  }
+  function ready(o){return o.img&&o.img.complete&&o.img.naturalWidth>0;}
+  function choose(kind,drawn,last){
+    var a=pics[kind].filter(ready);if(a.length<3)a=a.concat(drawn);
+    var c=a.filter(function(o){return o.k!==last;});if(!c.length)c=a;
+    return c[Math.floor(Math.random()*c.length)];
+  }
+  function an(n){return (/^[aeiou]/.test(n)?"an ":"a ")+n;}
   function petSize(){return Math.min(BH()*.9,W*.36);}
   function ease(u){u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);}
   function startWin(){
-    var c=PETS.filter(function(p){return p[1]!==sv.pet;}),p=c[Math.floor(Math.random()*c.length)];
-    sv.pet=p[1];
-    g.w={pet:p,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],auto:0,cool:0,flash:0};
-    g.floats.push({t:"He found "+(p[1]==="eagle"?"an ":"a ")+p[1]+"!",x:W/2,y:H*.3,life:2.4,big:1});
+    var p=choose("creatures",PETS,sv.pet),v=choose("villains",VILS,sv.vil);
+    sv.pet=p.k;sv.vil=v.k;
+    g.w={pet:p,vil:v,ph:0,t:0,ax:W+300,ay:H*.1,vx:W+300,vy:H*.36,vr:0,vs:1,hp:6,balls:[],auto:0,cool:0,flash:0};
+    g.floats.push({t:"He found "+(p.n?an(p.n):"a new friend")+"!",x:W/2,y:H*.3,life:2.4,big:1});
   }
   function fire(){var w=g.w;if(w.hp-w.balls.length<=0)return;w.cool=.16;w.balls.push({x:w.ax+petSize()*.45,y:w.ay});}
   function shoot(){var w=g.w;if(!w||w.ph!==3||w.t<1||w.cool>0)return;fire();}
@@ -200,7 +234,7 @@ var Runner=(function(){
     if(w.ph===0){u=ease(w.t/1.4);w.ax=W+S+(LX-W-S)*u;w.ay=H*.1+(LY-H*.1)*u;if(w.t>2)nextPh();}
     else if(w.ph===1){w.ax=LX;w.ay=LY;if(w.t>.8)nextPh();}
     else if(w.ph===2){u=ease(w.t/1.2);w.ax=LX+(FX-LX)*u;w.ay=LY+(FY-LY)*u;g.scroll+=520*u*dt;
-      if(w.t>1.2){nextPh();g.floats.push({t:"Oh no, a villain!",x:W/2,y:H*.2,life:2,big:1});}}
+      if(w.t>1.2){nextPh();g.floats.push({t:w.vil.n?"Oh no, "+an(w.vil.n)+"!":"Oh no, a villain!",x:W/2,y:H*.2,life:2,big:1});}}
     else if(w.ph===3){
       w.ax=FX;w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;
       w.vx=W+S+(W*.78-W-S)*ease(w.t);w.vy=H*.36+Math.sin(g.t*3)*H*.04;
@@ -212,7 +246,7 @@ var Runner=(function(){
           for(var k=0;k<8;k++)g.parts.push({x:w.vx,y:w.vy,vx:(Math.random()-.5)*600,vy:-500*Math.random()-100,r:0,vr:8,s:14+Math.random()*16,c:CONF[k%CONF.length],life:1,k:"s"});
         }
       }
-      if(w.hp<=0){nextPh();w.balls=[];g.floats.push({t:"He beat the villain!",x:W/2,y:H*.22,life:2.6,big:1});}
+      if(w.hp<=0){nextPh();w.balls=[];g.floats.push({t:"He beat the "+(w.vil.n||"villain")+"!",x:W/2,y:H*.22,life:2.6,big:1});}
     }
     else if(w.ph===4){w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;w.vr+=14*dt;w.vx+=W*.12*dt;w.vy+=H*1.5*w.t*dt;w.vs=Math.max(.25,1-w.t*.45);if(w.t>1.8)nextPh();}
     else{g.scroll+=520*dt;w.ax+=W*(.15+w.t*.7)*dt;w.ay-=H*.22*dt;if(!g.shown&&w.t>1.9){g.shown=true;g.cardAt=g.ct;overlay();}}
@@ -319,6 +353,12 @@ var Runner=(function(){
     ctx.font=size+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#141b2d";ctx.fillText(ch,0,0);
     ctx.restore();
   }
+  /* An animal or villain: its picture, fitted inside a square of the given size, or the drawn emoji. */
+  function figure(o,x,y,size,flip,rot){
+    if(!ready(o)){emoji(o.e||"⭐",x,y,size,flip,rot);return;}
+    var k=size/Math.max(o.img.naturalWidth,o.img.naturalHeight),iw=o.img.naturalWidth*k,ih=o.img.naturalHeight*k;
+    ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);ctx.drawImage(o.img,-iw/2,-ih/2,iw,ih);ctx.restore();
+  }
   function drawWin(){
     var w=g.w,S=petSize(),ax=w.ax,ay=w.ay,seatX=ax-S*.02,seatY=ay-S*.12,i;
     if(w.ph===3||w.ph===4){
@@ -327,7 +367,7 @@ var Runner=(function(){
         ctx.fillStyle="#3d4258";[[0,0,.62,.2],[-.3,-.08,.32,.2],[.32,-.06,.3,.18]].forEach(function(e){ctx.beginPath();ctx.ellipse(w.vx+S*e[0],w.vy+S*(.42+e[1]),S*e[2],S*e[3],0,0,Math.PI*2);ctx.fill();});
       }
       ctx.globalAlpha=w.flash>0&&Math.floor(g.t*30)%2?.35:1;
-      emoji("🦹‍♂️",w.vx+hitx,w.vy,S*.8*w.vs,false,w.vr);
+      figure(w.vil,w.vx+hitx,w.vy,S*(ready(w.vil)?.95:.8)*w.vs,false,w.vr);
       ctx.globalAlpha=1;
       if(w.ph===3&&w.t>.8){
         var bw=S*.7,bx=w.vx-bw/2,by=w.vy-S*.62;
@@ -335,7 +375,7 @@ var Runner=(function(){
         for(i=0;i<6;i++){ctx.fillStyle=i<w.hp?"#ff4d4d":"#4a4f66";rr(bx+i*bw/6+1.5,by,bw/6-3,10,4);ctx.fill();}
       }
     }
-    emoji(w.pet[0],ax,ay,S,true,w.ph>=2?-.08:0);
+    figure(w.pet,ax,ay,S,true,w.ph>=2?-.08:0);
     if(w.ph===0)drawBoy();
     else if(w.ph===1){var u=ease(w.t/.6);drawBoy({x:RX()+(seatX-RX())*u,y:GY()+(seatY-GY())*u-Math.sin(Math.PI*u)*S*.45,ride:u>.95});}
     else drawBoy({x:seatX,y:seatY,ride:true});
@@ -447,14 +487,14 @@ var Runner=(function(){
       c=card(h("div",{class:"hint",text:"Bonk! That one was"}),pc[0],pc[1],
         h("div",{class:"hint",text:(g.i?"Smashed "+g.i+" this run":"No walls yet this run")+" · best "+sv.best+". "+g.hit+" comes back early next run."}),goButton("Try again"));
     }else if(g.mode==="win"&&g.shown)c=card(h("div",{class:"arpic","aria-hidden":"true",text:"🏆"}),h("div",{class:"artitle",text:"All 26 letters!"}),
-      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", the villain beaten, and away on "+(sv.pet==="eagle"?"an ":"a ")+sv.pet:"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
+      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", the "+(g.w.vil.n||"villain")+" beaten, and away on "+(g.w.pet.n?an(g.w.pet.n):"a new friend"):"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
     ov.hidden=!c;if(c)ov.appendChild(c);
     hud();
   }
   function options(){
     optEl.textContent="";
     var seg=h("div",{class:"gseg",role:"group","aria-label":"Seconds for each letter"},h("span",{text:"⏱ Seconds a letter"}));
-    [2,4,6,8].forEach(function(n){seg.appendChild(h("button",{type:"button","aria-pressed":sv.T===n?"true":"false",text:String(n),onclick:function(){sv.T=n;save();options();}}));});
+    SECS.forEach(function(n){seg.appendChild(h("button",{type:"button","aria-pressed":sv.T===n?"true":"false",text:String(n),onclick:function(){sv.T=n;save();options();}}));});
     optEl.appendChild(seg);
     optEl.appendChild(h("button",{class:"quiet",type:"button",text:"⏸ Pause",onclick:pause}));
   }
@@ -480,7 +520,7 @@ var Runner=(function(){
   function onHide(){if(document.hidden&&g&&g.mode==="run"&&!paused)pause();}
   return {
     open:function(n,m){
-      nav=n;main=m;isOpen=true;paused=false;takeOver(nav,true);
+      nav=n;main=m;isOpen=true;paused=false;takeOver(nav,true);loadPics();
       main.textContent="";
       statEl=h("div",{class:"stat"});
       main.appendChild(h("div",{class:"bar"},h("div",{class:"name",text:"Alpha Runner"}),statEl));
