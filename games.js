@@ -72,7 +72,7 @@ function typing(ev){var t=ev.target;return ev.metaKey||ev.ctrlKey||ev.altKey||(t
    with that letter coming back second. Smashing all 26 in one run wins: an animal (dragon, eagle or unicorn) flies in,
    he climbs on and a villain arrives. To beat it he has to say two more letters, one at a time: the two he has missed
    most (random ones when he has not missed any). Each "Got it" throws three fireballs; "Not yet" shows the letter with
-   its picture and asks it again. There is no timer in the fight. After the second letter the villain falls and they fly away.
+   its picture and asks it again. There is no timer in the fight. After the second letter the villain falls and the whole family dances (see "the family party" below).
    Pictures put in the folders runner/creatures and runner/villains replace the drawn animal and villain, a different one
    each win (see PICS below). The victory scene always plays, even when the device asks for reduced motion (only the confetti and shaking are dropped).
    This game is silent: no sound effects and no voice.
@@ -123,7 +123,7 @@ var Runner=(function(){
     hud();
   }
   /* ---------- the victory scene. Phases: 0 the animal flies in and lands, 1 he jumps on, 2 they take off, 3 the villain
-     arrives and two letters are asked, each "Got it" throwing three fireballs at it, 4 the villain tumbles away, 5 they fly off and the trophy card appears. ---------- */
+     arrives and two letters are asked, each "Got it" throwing three fireballs at it, 4 the villain tumbles away, 5 the family dances for five seconds and then the trophy card appears over the party. ---------- */
   var PETS=[{k:"dragon",n:"dragon",e:"🐉"},{k:"eagle",n:"eagle",e:"🦅"},{k:"unicorn",n:"unicorn",e:"🦄"}],VILS=[{k:"villain",n:"",e:"🦹‍♂️"}];
   /* PICS: picture files in runner/creatures and runner/villains (png, jpg, webp, gif or svg). The list of files is read
      from the site's GitHub repository each time the game opens (at most every five minutes) and remembered, so a picture
@@ -210,7 +210,7 @@ var Runner=(function(){
       if(w.hp<=0){w.st="done";nextPh();w.balls=[];g.floats.push({t:"He beat the "+(w.vil.n||"villain")+"!",x:W/2,y:H*.22,life:2.6,big:1});}
     }
     else if(w.ph===4){w.ay=FY+Math.sin(g.t*5)*6;g.scroll+=520*dt;w.vr+=14*dt;w.vx+=W*.12*dt;w.vy+=H*1.5*w.t*dt;w.vs=Math.max(.25,1-w.t*.45);if(w.t>1.8)nextPh();}
-    else{g.scroll+=520*dt;w.ax+=W*(.15+w.t*.7)*dt;w.ay-=H*.22*dt;if(!g.shown&&w.t>1.9){g.shown=true;g.cardAt=g.ct;overlay();}}
+    else{if(!g.shown&&w.t>5){g.shown=true;g.cardAt=g.ct;overlay();}}
   }
   function step(dt){
     g.t+=dt;
@@ -230,7 +230,7 @@ var Runner=(function(){
       if(g.mode==="crash"&&!g.shown&&g.ct>.9){g.shown=true;overlay();}
       if(g.mode==="win"){
         if(g.w)stepWin(dt);else if(!g.shown&&g.ct>1.2){g.shown=true;g.cardAt=g.ct;overlay();}
-        if(!calm()&&(!g.w||g.w.ph>=4)&&Math.random()<dt*40)g.parts.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*120,vy:60+Math.random()*120,r:0,vr:(Math.random()-.5)*10,s:10+Math.random()*14,c:CONF[Math.floor(Math.random()*CONF.length)],life:3,k:Math.random()<.3?"s":"b"});
+        if(!calm()&&(!g.w||g.w.ph>=4)&&Math.random()<dt*(g.w&&g.w.ph>=5&&!g.shown?(W<600?45:80):W<600?25:40))g.parts.push({x:Math.random()*W,y:-10,vx:(Math.random()-.5)*120,vy:60+Math.random()*120,r:0,vr:(Math.random()-.5)*10,s:10+Math.random()*14,c:CONF[Math.floor(Math.random()*CONF.length)],life:3,k:Math.random()<.3?"s":"b"});
       }
     }
     g.sp=sp;
@@ -346,8 +346,123 @@ var Runner=(function(){
     ctx.fillStyle=ok?"#bff2cf":"#fff8e6";rr(cx-pw/2,cy-ph/2,pw,ph,12);ctx.fill();ctx.stroke();
     letter(L,cx,cy,ph*.86,ok?"#1c7c4a":"#141b2d");
   }
+  /* ---------- the family party (phase 5): mum, the two girls, the boy, and dad holding the baby up, all drawn here as
+     simple cartoons (no photo is used). About five seconds of dancing: a groove, a jumping wave along the line, a spin,
+     then big jumps together, with light beams, fireworks, confetti and the animal hopping across behind them. ---------- */
+  var INK2="#141b2d";
+  var FAM=[
+    {at:.13,h:.95,head:12.5,skin:"#f2caa6",hair:"#3a2a22",top:"#fbfaf5",bot:"#1d1d26",kind:"long",shoe:"#1d1d26",cap:"part",back:"long"},
+    {at:.31,h:.6,head:17,skin:"#e6b48c",hair:"#5a3a26",top:"#8c1f33",kind:"dress",legs:"#e6b48c",shoe:"#5b1422",cap:"fringe",back:"round",bun:1},
+    {at:.5,h:.68,head:16,skin:"#e2ae84",hair:"#2a1d18",top:"#7d8566",bot:"#22232e",kind:"pants",shoe:"#f2f4fa",cap:"fringe",hood:1},
+    {at:.68,h:.5,head:19,skin:"#e6b48c",hair:"#4a3024",top:"#8c1f33",kind:"dress",legs:"#fbfaf5",shoe:"#1d1d26",cap:"fringe",back:"round",sprout:1},
+    {at:.87,h:1,head:12.5,skin:"#c48a5c",hair:"#17120f",top:"#8a8884",bot:"#232a45",kind:"pants",shoe:"#3a2a22",cap:"short",beard:1,chain:1,baby:1}];
+  function limb(x1,y1,x2,y2,lw,col){
+    ctx.lineCap="round";ctx.strokeStyle=INK2;ctx.lineWidth=lw+2.6;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  function blob(col,lw){ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=INK2;ctx.lineWidth=lw||2.2;ctx.lineJoin="round";ctx.stroke();}
+  function disc(x,y,r,col,lw){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);blob(col,lw);}
+  function moves(t,i){
+    var b=t*2.3,T=t%5,m={j:0,tilt:0,aL:2.5,aR:2.5,spin:1,kick:Math.sin(Math.PI*b+i),split:0,joy:0};
+    if(T<1.4){m.j=Math.abs(Math.sin(Math.PI*b+i*.5))*9;m.tilt=Math.sin(Math.PI*b+i)*.1;m.aL=2.5+Math.sin(2*Math.PI*b)*.45;m.aR=2.5-Math.sin(2*Math.PI*b)*.45;}
+    else if(T<2.8){var q=Math.max(0,Math.sin(Math.PI*((T-1.4)*2.2-i*.3)));m.j=q*q*30;m.aL=m.aR=1.4+q*1.6;m.split=q*q;m.joy=q>.6;}
+    else if(T<3.8){m.spin=Math.cos(2*Math.PI*(T-2.8));m.j=Math.abs(Math.sin(Math.PI*b))*6;m.aL=m.aR=1.7;m.tilt=Math.sin(Math.PI*b)*.05;}
+    else{var z=Math.abs(Math.sin(Math.PI*(T-3.8)*2.5));m.j=z*32;m.aL=2.9+Math.sin(t*22)*.18;m.aR=2.9-Math.sin(t*22)*.18;m.split=z;m.joy=z>.4;}
+    return m;
+  }
+  function hairCap(p,hy,r){
+    ctx.save();ctx.beginPath();ctx.arc(0,hy,r,0,Math.PI*2);ctx.clip();ctx.fillStyle=p.hair;
+    if(p.cap==="part"){ctx.beginPath();ctx.arc(-r*.78,hy-r*.72,r*.98,0,Math.PI*2);ctx.arc(r*.78,hy-r*.72,r*.98,0,Math.PI*2);ctx.fill();}
+    else{ctx.beginPath();ctx.arc(0,hy-r*(p.cap==="short"?1.22:p.cap==="wisp"?1.5:1.12),r*1.25,0,Math.PI*2);ctx.fill();}
+    if(p.beard){ctx.beginPath();ctx.arc(0,hy+r*1.02,r*.98,0,Math.PI*2);ctx.fill();ctx.fillRect(-r-1,hy-r*.25,r*.2,r);ctx.fillRect(r*.8+1,hy-r*.25,r*.2,r);}
+    ctx.restore();
+    ctx.beginPath();ctx.arc(0,hy,r,0,Math.PI*2);ctx.strokeStyle=INK2;ctx.lineWidth=2.2;ctx.stroke();
+  }
+  function faceOf(p,hy,r,joy){
+    ctx.fillStyle=INK2;ctx.strokeStyle=INK2;ctx.lineWidth=Math.max(1.4,r*.11);ctx.lineCap="round";
+    [-1,1].forEach(function(sd){
+      ctx.beginPath();
+      if(joy){ctx.arc(sd*r*.38,hy+r*.1,r*.17,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
+      else{ctx.arc(sd*r*.38,hy+r*.02,r*.115,0,Math.PI*2);ctx.fill();}
+    });
+    if(!p.beard){ctx.fillStyle="rgba(255,110,120,.38)";[-1,1].forEach(function(sd){ctx.beginPath();ctx.arc(sd*r*.63,hy+r*.32,r*.17,0,Math.PI*2);ctx.fill();});}
+    ctx.beginPath();ctx.arc(0,hy+r*.3,r*.4,0,Math.PI);ctx.closePath();ctx.fillStyle="#7a1f2b";ctx.fill();ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle="#fff";ctx.fillRect(-r*.3,hy+r*.3,r*.6,r*.11);
+  }
+  function drawBaby(t,y){
+    var B={skin:"#e8bc98",hair:"#3a2a22",cap:"wisp"},suit="#56627f";
+    ctx.save();ctx.translate(0,y+Math.sin(t*9)*1.5);ctx.rotate(Math.sin(t*7)*.2);
+    limb(-4,8,-9-Math.sin(t*11)*3,15,4.5,suit);limb(4,8,9+Math.sin(t*11)*3,15,4.5,suit);
+    limb(-7,-5,-15,-9+Math.sin(t*12)*5,4,suit);limb(7,-5,15,-9-Math.sin(t*12)*5,4,suit);
+    disc(-15,-9+Math.sin(t*12)*5,2.6,B.skin,1.6);disc(15,-9-Math.sin(t*12)*5,2.6,B.skin,1.6);
+    rr(-8.5,-10,17,21,7);blob(suit);
+    ctx.fillStyle="#e39aa5";[[-4,-4],[3,-1],[-2,4],[4,6],[-5,8],[0,-7]].forEach(function(d){ctx.beginPath();ctx.arc(d[0],d[1],1.5,0,Math.PI*2);ctx.fill();});
+    disc(0,-19,9.5,B.skin);hairCap(B,-19,9.5);faceOf(B,-19,9.5,true);
+    ctx.restore();
+  }
+  function drawPerson(p,i,x,gy,H0,t){
+    var u=H0*p.h/100,m=moves(t,i),hold=p.baby?(m.j*=.4):0,r=p.head,hy=-100+r,sy=hy+r+1,th=(100-2*r)*.46,hip=sy+th,w=20+r*.45,sx=p.baby?1:(Math.abs(m.spin)<.16?(m.spin<0?-.16:.16):m.spin);
+    ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(x,gy+3,w*u*.85*(1-m.j/90),5*u*(1-m.j/90)+2,0,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(x,gy-m.j*u);ctx.rotate(m.tilt);ctx.scale(u*sx,u);ctx.lineJoin="round";
+    /* hair behind the head */
+    if(p.back==="long"){rr(-r*1.14,hy-r*.95,r*2.28,r*2+17,r);blob(p.hair);}
+    else if(p.back==="round")disc(0,hy+r*.1,r*1.14,p.hair);
+    if(p.bun)disc(0,hy-r*1.1,r*.42,p.hair);
+    if(p.sprout){ctx.beginPath();ctx.ellipse(-r*.22,hy-r*1.28,r*.15,r*.36,-.5,0,Math.PI*2);blob(p.hair,1.8);ctx.beginPath();ctx.ellipse(r*.22,hy-r*1.28,r*.15,r*.36,.5,0,Math.PI*2);blob(p.hair,1.8);disc(0,hy-r*1.0,r*.14,"#ff7aa5",1.4);}
+    /* legs and shoes */
+    var lf=m.split?4+m.split*5:Math.max(0,m.kick)*7,rf=m.split?4+m.split*5:Math.max(0,-m.kick)*7,fxL=-w*.24-m.split*7,fxR=w*.24+m.split*7,lw=p.kind==="pants"?8.5:5;
+    limb(-w*.2,hip-2,fxL,-4-lf,lw,p.bot&&p.kind==="pants"?p.bot:p.legs||p.skin);limb(w*.2,hip-2,fxR,-4-rf,lw,p.bot&&p.kind==="pants"?p.bot:p.legs||p.skin);
+    ctx.beginPath();ctx.ellipse(fxL-1.5,-2.5-lf,6.5,3.6,0,0,Math.PI*2);blob(p.shoe,1.8);ctx.beginPath();ctx.ellipse(fxR+1.5,-2.5-rf,6.5,3.6,0,0,Math.PI*2);blob(p.shoe,1.8);
+    /* skirt */
+    if(p.kind!=="pants"){
+      var sb=p.kind==="long"?-7:hip-hip*.5,sw2=p.kind==="long"?w*.78:w*.95,swing=Math.sin(t*7+i)*2;
+      ctx.beginPath();ctx.moveTo(-w/2,hip-th*.3);ctx.lineTo(w/2,hip-th*.3);ctx.lineTo(sw2+swing,sb);ctx.lineTo(-sw2+swing,sb);ctx.closePath();blob(p.kind==="long"?p.bot:p.top);
+      if(p.kind==="dress"){ctx.strokeStyle="#b8435a";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-sw2*.8+swing*.6,sb-(sb-hip)*.45);ctx.lineTo(sw2*.8+swing*.6,sb-(sb-hip)*.45);ctx.stroke();}
+    }
+    /* body */
+    rr(-w/2,sy,w,th+2,6);blob(p.top);
+    if(p.hood){ctx.beginPath();ctx.ellipse(0,sy+2.5,w*.36,4,0,0,Math.PI*2);blob("#69704f",1.8);}
+    if(p.chain){ctx.strokeStyle="#e9b93b";ctx.lineWidth=1.7;ctx.beginPath();ctx.arc(0,sy+1,5.5,Math.PI*.12,Math.PI*.88);ctx.stroke();}
+    /* arms */
+    var L=th*1.05,ay=sy+4,ax=w/2-1.5,aL=p.baby?3.2:m.aL,aR=p.baby?3.2:m.aR,hxL=-ax-Math.sin(aL)*L,hyL=ay+Math.cos(aL)*L,hxR=ax+Math.sin(aR)*L,hyR=ay+Math.cos(aR)*L;
+    limb(-ax,ay,hxL,hyL,6,p.top);limb(ax,ay,hxR,hyR,6,p.top);disc(hxL,hyL,3.7,p.skin,1.8);disc(hxR,hyR,3.7,p.skin,1.8);
+    /* head */
+    disc(0,hy,r,p.skin);hairCap(p,hy,r);faceOf(p,hy,r,m.joy);
+    if(p.baby)drawBaby(t,Math.min(hyL,hyR)-9);
+    ctx.restore();
+  }
+  function frac(v){return v-Math.floor(v);}
+  function drawParty(){
+    var w=g.w,t=w.t,gy=GY()+(H-GY())*.55,H0=Math.min(H*.5,W*.5),S=petSize(),i,k,still=calm(),f='"Bricolage Grotesque","Segoe UI",system-ui,sans-serif';
+    ctx.fillStyle="rgba(8,10,40,.28)";ctx.fillRect(0,0,W,H);
+    if(!still)for(i=0;i<5;i++){   /* light beams */
+      var a=Math.PI/2+Math.sin(t*1.3+i*1.7)*.5,bx=W*(.1+.2*i),len=H*1.3;
+      ctx.fillStyle=CONF[i%CONF.length];ctx.globalAlpha=.13;ctx.beginPath();ctx.moveTo(bx,-10);ctx.lineTo(bx+Math.cos(a-.11)*len,-10+Math.sin(a-.11)*len);ctx.lineTo(bx+Math.cos(a+.11)*len,-10+Math.sin(a+.11)*len);ctx.closePath();ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    for(k=Math.max(0,Math.floor(t/.5)-3);k<=Math.floor(t/.5);k++){   /* fireworks */
+      var age=t-k*.5;if(age<0||age>1.4)continue;
+      var cx=W*(.12+.76*frac(Math.sin(k*12.9898+1)*43758.5)),cy=H*(.1+.3*frac(Math.sin(k*78.233+2)*12345.6)),R=H*.2*(1-Math.pow(1-age/1.4,3));
+      ctx.globalAlpha=1-age/1.4;ctx.fillStyle=CONF[k%CONF.length];
+      for(i=0;i<16;i++){var an=i*Math.PI/8+k;ctx.beginPath();ctx.arc(cx+Math.cos(an)*R,cy+Math.sin(an)*R+age*age*26,Math.max(2.5,H*.008)*(i%2?1:.65),0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="#fff";for(i=0;i<8;i++){an=i*Math.PI/4+k*.5;ctx.beginPath();ctx.arc(cx+Math.cos(an)*R*.55,cy+Math.sin(an)*R*.55+age*age*26,Math.max(2,H*.005),0,Math.PI*2);ctx.fill();}
+    }
+    ctx.globalAlpha=1;
+    /* the animal hops across behind the family */
+    figure(w.pet,W*(-.12+1.24*((t%5.6)/5.6)),GY()-S*.34-Math.abs(Math.sin(t*2.3*Math.PI))*S*.22,S*.72,true,Math.sin(t*2.3*Math.PI)*.12);
+    FAM.forEach(function(p,n){drawPerson(p,n,W*p.at,gy,H0,t);});
+    /* the title, each letter bouncing */
+    var msg="YOU DID IT!",fs=Math.min(H*.125,W/8.2)*ease(Math.min(1,t/.3)),x0=W/2-msg.length*fs*.33;
+    ctx.font="800 "+fs+"px "+f;ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+    for(i=0;i<msg.length;i++){
+      var lx=x0+(i+.5)*fs*.66,ly=H*.15+Math.sin(t*6+i*.6)*fs*.14;
+      ctx.lineWidth=fs*.16;ctx.strokeStyle=INK2;ctx.strokeText(msg.charAt(i),lx,ly);ctx.fillStyle=CONF[(i+Math.floor(t*4))%CONF.length];ctx.fillText(msg.charAt(i),lx,ly);
+    }
+    if(!still&&t<.35){ctx.fillStyle="rgba(255,255,255,"+(.85*(1-t/.35))+")";ctx.fillRect(0,0,W,H);}
+  }
   function drawWin(){
     var w=g.w,S=petSize(),ax=w.ax,ay=w.ay,seatX=ax-S*.02,seatY=ay-S*.12,i;
+    if(w.ph>=5){drawParty();return;}
     if(w.ph===3||w.ph===4){
       var hitx=w.flash>0?(Math.random()-.5)*16:0,VS=vilSize(),C=VS*.8;
       if(w.ph===3){
@@ -476,7 +591,7 @@ var Runner=(function(){
       c=card(h("div",{class:"hint",text:"Bonk! That one was"}),pc[0],pc[1],
         h("div",{class:"hint",text:(g.i?"Smashed "+g.i+" this run":"No walls yet this run")+" · best "+sv.best+". "+g.hit+" comes back early next run."}),goButton("Try again"));
     }else if(g.mode==="win"&&g.shown)c=card(h("div",{class:"arpic","aria-hidden":"true",text:"🏆"}),h("div",{class:"artitle",text:"All 26 letters!"}),
-      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", the "+(g.w.vil.n||"villain")+" beaten, and away on "+(g.w.pet.n?an(g.w.pet.n):"a new friend"):"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
+      h("div",{class:"hint",text:"Every wall smashed in one run"+(g.w?", and the "+(g.w.vil.n||"villain")+" beaten with "+(g.w.pet.n?an(g.w.pet.n):"a new friend"):"")+"."+(sv.wins>1?" That is "+sv.wins+" trophies.":"")}),goButton("Run again"));
     ov.hidden=!c;if(c)ov.appendChild(c);
     hud();
   }
