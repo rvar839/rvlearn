@@ -2,14 +2,15 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has four sections, picked from the side menu (a row of tabs on a narrow screen):
+The site has five sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
-3. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
-4. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
+3. **Map Click**: a timed game; tap the named country on a world map.
+4. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
+5. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `games.js` (Alpha Runner) and `cdip.js` (CDIP Top 250).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner) and `cdip.js` (CDIP Top 250).
 
 ## Vayu Learn: how it plays
 
@@ -44,6 +45,18 @@ History and progress are kept in the browser's local storage (`wc-stats`, `wc-ru
 The landmarks are drawn by hand in `world.js` (the `LAND` list) from rough coordinates: a river or mountain range is a line through a few points, a sea is an ellipse that only shows where there is water, a desert is an ellipse over the land. They show where the thing is, not its exact outline. To change the list or its order, edit `LAND`.
 
 The map comes from [world-atlas](https://github.com/topojson/world-atlas) (Natural Earth 1:50m, public domain). Borders between countries are worked out from the shapes that share an edge in that file. Tuvalu is not in the file and is shown as a point; the Antarctic mainland is not in the file either and is drawn from a rough outline. Northern Cyprus and Somaliland are drawn as part of Cyprus and Somalia.
+
+## Map Click
+
+A speed game in `mapclick.js`: find every country on a world map against a stopwatch that counts up.
+
+- The game names a country. The first tap zooms the map in around the tap; the second tap picks the country. "Zoom out" goes back without a penalty, and tapping the sea while zoomed in zooms closer (useful in the Caribbean and the Pacific).
+- Right: the country turns green and the next one is asked. Wrong: the game names the country that was tapped and flashes the right one, which has to be tapped to carry on; it then turns amber and counts as a miss.
+- Very small countries have a round tap target.
+- Play all 197 countries (the same list as World Countries) or one continent: Africa 54, Americas 35, Asia 49, Europe 45, Oceania 14.
+- The end card shows the time, the misses and the share found first try. The best time for each set is kept in the browser's local storage (`mc-best-World`, `mc-best-Africa` and so on). A round in progress is kept while the page is open, with the clock stopped while another section is showing.
+
+`mapclick.json` holds the shapes already projected (Natural Earth projection, 1000 units wide, centred on 11°E so that no Pacific country is split), simplified from world-atlas 1:50m. Each country line has its name, continent, outline, an anchor point and a flag for a round tap target; lines marked `t` are territories that are drawn but not asked.
 
 ## Alpha Runner
 

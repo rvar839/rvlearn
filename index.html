@@ -256,6 +256,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   <div class="brand">RV Learn</div>
   <button class="app" type="button" data-app="vayu" aria-pressed="true"><span class="ai" aria-hidden="true">🚀</span><span>Vayu Learn</span></button>
   <button class="app" type="button" data-app="world" aria-pressed="false"><span class="ai" aria-hidden="true">🌍</span><span>World Countries</span></button>
+  <button class="app" type="button" data-app="mapclick" aria-pressed="false"><span class="ai" aria-hidden="true">🗺️</span><span>Map Click</span></button>
   <button class="app" type="button" data-app="runner" aria-pressed="false"><span class="ai" aria-hidden="true">🏃</span><span>Alpha Runner</span></button>
   <button class="app" type="button" data-app="cdip" aria-pressed="false"><span class="ai" aria-hidden="true">🩺</span><span>CDIP Top 250</span></button>
 </nav>
@@ -267,6 +268,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 <script src="world.js?v=8"></script>
 <script src="cdip.js?v=8"></script>
 <script src="games.js?v=8"></script>
+<script src="mapclick.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -288,7 +290,7 @@ var cat=SETS[0],rounds={},s=null,view="play",clearArm=false;
 /* The side menu. "vayu" is this letters and numbers game. The other sections live in their own files (world.js, cdip.js
    and games.js) and draw into the same two boxes (the category rail and the main area); each offers open(rail, main) and close().
    While one of them is open this game ignores the keyboard. */
-var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP",runner:"AlphaRunner"};
+var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP",runner:"AlphaRunner",mapclick:"MapClick"};
 function setApp(a){
   if(a===app||lbusy)return;
   if(a!=="vayu"&&!(MODS[a]&&window[MODS[a]]))return;
