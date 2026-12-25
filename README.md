@@ -2,15 +2,16 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has five sections, picked from the side menu (a row of tabs on a narrow screen):
+The site has six sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
 3. **Map Click**: a timed game; tap the named country on a world map.
 4. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
 5. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
+6. **UPR2**: 400 flip cards on underpayment recovery, answered Know or Don't know, with spaced repetition.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner) and `cdip.js` (CDIP Top 250).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner), `cdip.js` (CDIP Top 250), and `upr2.js` with `upr2-cards.js` (UPR2).
 
 ## Vayu Learn: how it plays
 
@@ -85,6 +86,36 @@ The runner's pictures are in the `WORD` list at the top of `games.js`.
 - Analytics is split by the five domains, weakest first: each shows the share right first time and a tile for each of its terms coloured red to green, followed by a list of the terms missed most often.
 
 History and progress are kept in the browser's local storage (`cd-stats`, `cd-run`). The terms and definitions are in the `TERMS` list in `cdip.js`; they were written from a CDIP study outline and glossary, not from AHIMA material, and rules change each fiscal year.
+
+## UPR2
+
+400 cards written from the UPR2 Software Learning Guide, for learning the underpayment recovery workflow (contracts, 837 and 835 files, variance, appeals, fees) and how Tenix, Daybook and UPR2 compare.
+
+- Twelve sections in the guide's order: A The business (27), B Who's who (33), C Anatomy of a payment (40), 1 Ingest (33), 2 Worklist (39), 3 Contracts (41), 4 Billing files (38), 5 Reports (34), 6 Fees (32), 7 Log and setup (28), 9 Ask AI and the build (29), D Tenix, Daybook, UPR2 (26).
+- Each card has a question, an answer and a short "why". Each is one of eight kinds: term, code, formula, workflow, rule, compare, number, or apply (a worked case).
+- Say the answer, press Space to turn the card, then Y (Know) or N (Don't know). The arrow keys work too: right for Know, left for Don't know. U or Backspace undoes the last answer.
+- **Smart review** picks the next card: cards you just missed, then reviews that are due with the most forgotten first, then new cards in the guide's order up to the daily limit (25, 50, 100 or no limit; 50 to start).
+- A section in the rail studies only that section, with no daily limit. When nothing is due there, "Review this section ahead" goes through it again, weakest first.
+- **Weak spots** drills the 30 seen cards most likely to be forgotten, counting lapses and recent misses.
+- **Test 30** asks a random sample of 30 from all 400, in proportion to section size, each once, and gives a score by section. Missed cards go into learning.
+
+### Scheduling
+
+Each seen card has a stability in days: the gap after which recall is expected to have fallen to 90%. Estimated recall after t days is 0.9^(t / stability), and the card is due when t reaches its stability.
+
+- New card, Know: stability 2 days.
+- Don't know: the card comes back after 3 other cards, then after 8, and needs a Know both times. It then restarts at 1 day, or at a quarter of its old stability (up to 7 days) if it had been known before.
+- Review, Know: stability is multiplied by the card's ease, which starts at 2.5, drops 0.2 with each lapse (floor 1.3) and rises 0.05 with each success (ceiling 2.8). Answered on time and always known, the gaps run 2, 5, 13 and 33 days. A review done early earns a proportionally smaller increase.
+
+### Analytics
+
+- Estimated recall of all 400 today (cards not started count as 0), cards seen, mastered, due now, share known when asked, days in a row and time studied.
+- "Do next": what is due, the weakest section, the size of the weak list and how many days of new cards are left.
+- By section, weakest first: recall, a bar of how many cards are mastered, strong, young, learning and new, and a numbered tile for each card coloured red to green by estimated recall. Tap a tile to see the card and its history.
+- By kind of card, the 15 weakest cards, reviews due over the next 14 days, cards answered over the last 14 days, and test scores.
+- Young is a stability under 3 days, strong is 3 to 10, mastered is 10 or more.
+
+History is kept in the browser's local storage (`u2-cards`, `u2-days`, `u2-tests`), so it stays on the device it was studied on. The cards are in `upr2-cards.js`, one row each: kind, front, back, why. A card's history is keyed by its section and a hash of its front, so rewording a front starts that card again. In the console, `UPR2.list()` lists every card and `UPR2.shift(3)` moves the page's clock three days on, for checking the schedule.
 
 ## History
 
