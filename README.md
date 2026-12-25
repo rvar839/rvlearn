@@ -94,10 +94,9 @@ History and progress are kept in the browser's local storage (`cd-stats`, `cd-ru
 - Twelve sections in the guide's order: A The business (27), B Who's who (33), C Anatomy of a payment (40), 1 Ingest (33), 2 Worklist (39), 3 Contracts (41), 4 Billing files (38), 5 Reports (34), 6 Fees (32), 7 Log and setup (28), 9 Ask AI and the build (29), D Tenix, Daybook, UPR2 (26).
 - Each card has a question, an answer and a short "why". Each is one of eight kinds: term, code, formula, workflow, rule, compare, number, or apply (a worked case).
 - Say the answer, press Space to turn the card, then Y (Know) or N (Don't know). The arrow keys work too: right for Know, left for Don't know. U or Backspace undoes the last answer.
-- **Smart review** picks the next card: cards you just missed, then reviews that are due with the most forgotten first, then new cards in the guide's order up to the daily limit (25, 50, 100 or no limit; 50 to start).
-- A section in the rail studies only that section, with no daily limit. When nothing is due there, "Review this section ahead" goes through it again, weakest first.
-- **Weak spots** drills the 30 seen cards most likely to be forgotten, counting lapses and recent misses.
-- **Test 30** asks a random sample of 30 from all 400, in proportion to section size, each once, and gives a score by section. Missed cards go into learning.
+- The rail has three items only: Smart review, Weak review and Analytics. The page always opens on Smart review.
+- **Smart review** picks the next card: cards you just missed, then reviews that are due with the most forgotten first, then new cards in the guide's order up to the daily limit (25, 50, 100 or no limit; 50 to start). When it runs out it offers 25 more new cards or Weak review.
+- **Weak review** goes through the 30 seen cards most likely to be forgotten, counting lapses and recent misses. A missed card comes back three cards later until it is known. The list is rebuilt each time you open it.
 
 ### Scheduling
 
@@ -112,10 +111,10 @@ Each seen card has a stability in days: the gap after which recall is expected t
 - Estimated recall of all 400 today (cards not started count as 0), cards seen, mastered, due now, share known when asked, days in a row and time studied.
 - "Do next": what is due, the weakest section, the size of the weak list and how many days of new cards are left.
 - By section, weakest first: recall, a bar of how many cards are mastered, strong, young, learning and new, and a numbered tile for each card coloured red to green by estimated recall. Tap a tile to see the card and its history.
-- By kind of card, the 15 weakest cards, reviews due over the next 14 days, cards answered over the last 14 days, and test scores.
+- By kind of card, the 15 weakest cards, reviews due over the next 14 days, and cards answered over the last 14 days.
 - Young is a stability under 3 days, strong is 3 to 10, mastered is 10 or more.
 
-History is kept in the browser's local storage (`u2-cards`, `u2-days`, `u2-tests`), so it stays on the device it was studied on. The cards are in `upr2-cards.js`, one row each: kind, front, back, why. A card's history is keyed by its section and a hash of its front, so rewording a front starts that card again. In the console, `UPR2.list()` lists every card and `UPR2.shift(3)` moves the page's clock three days on, for checking the schedule.
+History is kept in the browser's local storage (`u2-cards`, `u2-days`), so it stays on the device it was studied on. The cards are in `upr2-cards.js`, one row each: kind, front, back, why. A card's history is keyed by its section and a hash of its front, so rewording a front starts that card again. In the console, `UPR2.list()` lists every card and `UPR2.shift(3)` moves the page's clock three days on, for checking the schedule.
 
 ## History
 

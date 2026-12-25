@@ -7,18 +7,18 @@
      times. It then starts again at 1 day (or a quarter of its old stability, up to 7 days, if it had been known before).
    - Review, Know: stability is multiplied by the card's ease (2.5 to start, down 0.2 for each lapse to a floor of 1.3,
      up 0.05 for each success to 2.8). A card reviewed early gets a proportionally smaller increase.
-   What is asked next: learning cards whose gap has passed, then due reviews with the lowest estimated recall first, then
-   new cards in the order of the guide, up to the daily limit.
+   What Smart review asks next: learning cards whose gap has passed, then due reviews with the lowest estimated recall
+   first, then new cards in the order of the guide, up to the daily limit.
 
-   Saved in this browser's local storage: u2-cards (per-card history), u2-days (answers per day), u2-tests (test scores). */
+   Saved in this browser's local storage: u2-cards (per-card history) and u2-days (answers per day). */
 (function(){
 "use strict";
 var DECKS=window.UPR2_DECKS||[];
 var KIND={T:"Term",C:"Code",F:"Formula",W:"Workflow",R:"Rule",X:"Compare",N:"Number",A:"Apply"},KORD=["T","C","F","W","R","X","N","A"];
 var KNOTE={T:"what a word means",C:"codes and file segments",F:"how a number is worked out",W:"steps in order and who does them",R:"what the software or the contract always does",X:"telling two things apart",N:"figures to quote",A:"worked cases"};
 var STAGE=["New","Learning","Young","Strong","Mastered"];
-var DAY=864e5,MIN=6e4,FIRST=2,TEST_N=30,WEAK_N=30,WEAK_W=.3;
-var LS_S="u2-cards",LS_D="u2-days",LS_M="u2-mode",LS_N="u2-new",LS_T="u2-tests";
+var DAY=864e5,MIN=6e4,FIRST=2,WEAK_N=30,WEAK_W=.3;
+var LS_S="u2-cards",LS_D="u2-days",LS_N="u2-new";
 
 function hash(s){var x=5381;for(var i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return (x>>>0).toString(36);}
 var C={},ALL=[];
@@ -40,7 +40,6 @@ function h(tag,attrs){
   for(i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;el.appendChild(typeof c==="string"?document.createTextNode(c):c);}
   return el;
 }
-function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x;}return a;}
 function count(o){return Object.keys(o).length;}
 function copy(o){var r={},k;for(k in o)r[k]=o[k];return r;}
 function pad(n){return n<10?"0"+n:""+n;}
@@ -48,7 +47,7 @@ function pct(p){return Math.round(100*p)+"%";}
 function plural(n,w){return n+" "+w+(n===1?"":"s");}
 
 /* ---------- saved history ---------- */
-var S={},DAYS={},TESTS=[],newLimit=50,skew=0;
+var S={},DAYS={},newLimit=50,skew=0;
 function now(){return Date.now()+skew;}
 function num(v){return typeof v==="number"&&isFinite(v);}
 try{
@@ -63,17 +62,13 @@ try{
   var rd=JSON.parse(localStorage.getItem(LS_D)||"{}");
   Object.keys(rd||{}).forEach(function(k){var v=rd[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(v)&&v.length===4&&v.every(num))DAYS[k]=v;});
 }catch(e){}
-try{
-  var rt=JSON.parse(localStorage.getItem(LS_T)||"[]");
-  if(Array.isArray(rt))rt.forEach(function(v){if(Array.isArray(v)&&v.length===3&&v.every(num))TESTS.push(v);});
-}catch(e){}
+try{localStorage.removeItem("u2-tests");localStorage.removeItem("u2-mode");}catch(e){}   /* left by the first version */
 try{var nl=localStorage.getItem(LS_N);if(nl!==null&&[25,50,100,0].indexOf(+nl)>=0)newLimit=+nl;}catch(e){}
 function save(){
   try{
     localStorage.setItem(LS_S,JSON.stringify(S));
     var keys=Object.keys(DAYS).sort().slice(-400),o={};keys.forEach(function(k){o[k]=DAYS[k];});
     localStorage.setItem(LS_D,JSON.stringify(o));
-    localStorage.setItem(LS_T,JSON.stringify(TESTS.slice(-40)));
   }catch(e){}
 }
 function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
@@ -115,19 +110,17 @@ function span(ms){
   return (Math.round(d/3)/10)+" mo";
 }
 
-/* ---------- what to ask ---------- */
-var mode="smart",sess={},cur=null,flipped=false,shownAt=0,flipMs=0,tick=0,at={},hist=[],last=null,bonus=0,bonusDay="",peek=null,clearArm=false;
-try{var sm=localStorage.getItem(LS_M);if(DECKS.some(function(d){return d.id===sm;}))mode=sm;}catch(e){}
-function deckOf(m){for(var i=0;i<DECKS.length;i++)if(DECKS[i].id===m)return DECKS[i];return null;}
-function scope(){var d=deckOf(mode);return d?d.list:ALL;}
+/* ---------- what to ask ----------
+   Three screens only: Smart review, Weak review and Analytics. The page always opens on Smart review. */
+var mode="smart",weak=null,cur=null,flipped=false,shownAt=0,flipMs=0,tick=0,at={},hist=[],last=null,bonus=0,bonusDay="",peek=null,clearArm=false;
 function newLeft(){
-  if(!newLimit||deckOf(mode))return 1e9;
+  if(!newLimit)return 1e9;
   if(bonusDay!==dayKey(now())){bonus=0;bonusDay=dayKey(now());}
   return Math.max(0,newLimit+bonus-dayRec()[2]);
 }
-function tally(list){
+function tally(){
   var t=now(),r={due:0,learn:0,fresh:0,seen:0,next:0};
-  list.forEach(function(c){
+  ALL.forEach(function(c){
     var o=S[c.id];
     if(!o){r.fresh++;return;}
     r.seen++;
@@ -137,7 +130,7 @@ function tally(list){
 }
 function pick(){
   var t=now(),lc=null,due=null,dueR=2,nw=null,wait=null;
-  scope().forEach(function(c){
+  ALL.forEach(function(c){
     var o=S[c.id];
     if(!o){if(!nw)nw=c;return;}
     if(o.p===1){
@@ -150,7 +143,8 @@ function pick(){
   });
   return lc||due||(nw&&newLeft()>0?nw:null)||wait;
 }
-/* Weak spots: the seen cards most likely to be forgotten, weighted up for lapses and recent misses. */
+/* Weak review: the seen cards most likely to be forgotten, weighted up for lapses and recent misses. A card counts as
+   weak above WEAK_W; the list is the worst 30, and never fewer than 8 once that many cards have been seen. */
 function weakRows(){
   var t=now(),rows=[];
   ALL.forEach(function(c){
@@ -161,40 +155,24 @@ function weakRows(){
   rows.sort(function(a,b){return b.w-a.w||a.c.n-b.c.n;});
   return rows;
 }
-function weakIds(){return weakRows().filter(function(x,i){return x.w>WEAK_W||i<8;}).slice(0,WEAK_N).map(function(x){return x.c.id;});}
-/* Test: 30 cards drawn from all 400 in proportion to each section's size, each asked once. */
-function testIds(){
-  var want=DECKS.map(function(d){return TEST_N*d.list.length/ALL.length;}),got=want.map(Math.floor),left=TEST_N-got.reduce(function(a,b){return a+b;},0);
-  want.map(function(w,i){return [w-got[i],i];}).sort(function(a,b){return b[0]-a[0];}).slice(0,left).forEach(function(x){got[x[1]]++;});
-  var ids=[];
-  DECKS.forEach(function(d,i){shuffle(d.list).slice(0,got[i]).forEach(function(c){ids.push(c.id);});});
-  return shuffle(ids);
-}
-function round(kind,ids){return {kind:kind,queue:ids,total:ids.length,done:{},missed:{},res:[],end:0};}
-function fixed(){return sess[mode]||null;}
-function startRound(){
-  if(mode==="weak")sess.weak=round("weak",weakIds());
-  else if(mode==="test")sess.test=round("test",testIds());
+function weakCount(){return weakRows().filter(function(x){return x.w>WEAK_W;}).length;}
+function startWeak(){
+  var ids=weakRows().filter(function(x,i){return x.w>WEAK_W||i<8;}).slice(0,WEAK_N).map(function(x){return x.c.id;});
+  weak={queue:ids,total:ids.length,done:{},missed:{}};
   cur=null;flipped=false;last=null;render();
-}
-function startAhead(){
-  var t=now(),d=deckOf(mode);if(!d)return;
-  var ids=d.list.filter(function(c){return S[c.id];}).sort(function(a,b){return recall(S[a.id],t)-recall(S[b.id],t);}).map(function(c){return c.id;});
-  sess[mode]=round("ahead",ids);cur=null;flipped=false;last=null;render();
 }
 function current(){
   if(cur)return cur;
-  var fx=fixed();
-  cur=fx?(fx.queue.length?C[fx.queue[0]]:null):pick();
+  cur=mode==="weak"?(weak&&weak.queue.length?C[weak.queue[0]]:null):pick();
   if(cur){shownAt=performance.now();flipMs=0;}
   return cur;
 }
 function flip(){if(!cur||flipped)return;flipped=true;flipMs=Math.min(6e4,Math.round(performance.now()-shownAt));render();}
 function grade(know){
   if(!cur||!flipped)return;
-  var t=now(),id=cur.id,prev=S[id]||null,dk=dayKey(t),dr=dayRec(),fx=fixed();
-  hist.push({id:id,prev:prev?copy(prev):null,dk:dk,day:dr.slice(),mode:mode,tick:tick,at:copy(at),last:last,tests:TESTS.length,
-    fx:fx?{queue:fx.queue.slice(),done:copy(fx.done),missed:copy(fx.missed),res:fx.res.slice(),end:fx.end}:null});
+  var t=now(),id=cur.id,prev=S[id]||null,dk=dayKey(t),dr=dayRec(),fx=mode==="weak"?weak:null;
+  hist.push({id:id,prev:prev?copy(prev):null,dk:dk,day:dr.slice(),mode:mode,tick:tick,at:copy(at),last:last,
+    fx:fx?{queue:fx.queue.slice(),done:copy(fx.done),missed:copy(fx.missed)}:null});
   if(hist.length>60)hist.shift();
   var a=sched(prev,know,t);
   a.t=prev&&prev.t?Math.round(prev.t*.7+flipMs*.3):flipMs;
@@ -204,36 +182,28 @@ function grade(know){
   if(a.p===1)at[id]=tick+(a.st>=1?8:3);else delete at[id];
   if(fx){
     fx.queue.shift();
-    if(fx.kind==="test")fx.res.push([id,know?1:0]);
-    else if(know)fx.done[id]=1;
+    if(know)fx.done[id]=1;
     else{fx.missed[id]=1;fx.queue.splice(Math.min(fx.queue.length,3),0,id);}
-    if(!fx.queue.length){
-      fx.end=t;
-      if(fx.kind==="test")TESTS.push([t,fx.res.filter(function(r){return r[1];}).length,fx.res.length]);
-    }
   }
-  last={know:know,text:fx&&fx.kind==="test"?(know?"Known.":"Missed. It will come up in Smart review."):
-    know?(a.p===2?"Known. Back in "+span(a.d-t)+".":"Known. Once more later this session."):"Not yet. Back in 3 cards."};
+  last={know:know,text:know?(a.p===2?"Known. Back in "+span(a.d-t)+".":"Known. Once more later this session."):"Not yet. Back in 3 cards."};
   save();cur=null;flipped=false;render();
 }
 function undo(){
   var u=hist.pop();if(!u)return;
   if(u.prev)S[u.id]=u.prev;else delete S[u.id];
-  DAYS[u.dk]=u.day;tick=u.tick;at=u.at;last=u.last;TESTS.length=u.tests;
-  if(u.mode!==mode){mode=u.mode;}
-  if(u.fx&&sess[mode]){var fx=sess[mode];fx.queue=u.fx.queue;fx.done=u.fx.done;fx.missed=u.fx.missed;fx.res=u.fx.res;fx.end=u.fx.end;}
+  DAYS[u.dk]=u.day;tick=u.tick;at=u.at;last=u.last;mode=u.mode;
+  if(u.fx&&weak){weak.queue=u.fx.queue;weak.done=u.fx.done;weak.missed=u.fx.missed;}
   save();cur=C[u.id];flipped=false;shownAt=performance.now();render();
 }
 function setMode(m){
   var ae=document.activeElement;if(ae&&ae.blur&&navEl&&navEl.contains(ae))ae.blur();   /* so Space turns the card, not the rail button */
   if(m===mode)return;
   mode=m;cur=null;flipped=false;last=null;clearArm=false;
-  try{localStorage.setItem(LS_M,m);}catch(e){}
-  if(stale(m)){startRound();return;}
+  if(stale()){startWeak();return;}
   render();
 }
-/* A weak list that is finished or empty is rebuilt when you come back to it; a finished test stays up until a new one is asked for. */
-function stale(m){return (m==="test"&&!sess.test)||(m==="weak"&&(!sess.weak||!sess.weak.queue.length));}
+/* A weak list that is finished or empty is rebuilt each time you come back to it. */
+function stale(){return mode==="weak"&&(!weak||!weak.queue.length);}
 function setLimit(){
   var opts=[25,50,100,0];newLimit=opts[(opts.indexOf(newLimit)+1)%opts.length];
   try{localStorage.setItem(LS_N,String(newLimit));}catch(e){}
@@ -242,27 +212,23 @@ function setLimit(){
 }
 function clearAll(){
   if(!clearArm){clearArm=true;render();return;}
-  clearArm=false;S={};DAYS={};TESTS=[];sess={};hist=[];at={};tick=0;bonus=0;peek=null;save();render();
+  clearArm=false;S={};DAYS={};weak=null;hist=[];at={};tick=0;bonus=0;peek=null;save();render();
 }
 
 /* ---------- screens ---------- */
 var navEl=null,mainEl=null,isOpen=false;
 function bar(name,stat){return h("div",{class:"bar"},h("div",{class:"name",text:name}),h("div",{class:"stat",text:stat}));}
 function meter(p,label){var i=h("i");i.style.width=(100*Math.max(0,Math.min(1,p)))+"%";return h("div",{class:"smeter",role:"img","aria-label":label},i);}
-function avgRecall(list,t){var s=0;list.forEach(function(c){s+=recall(S[c.id],t)||0;});return list.length?s/list.length:0;}
 function renderNav(){
-  var t=now(),all=tally(ALL);
+  var all=tally();
   navEl.textContent="";
   function btn(id,ic,nm,pr,cls){
-    navEl.appendChild(h("button",{class:"cat"+(cls||""),type:"button","aria-pressed":mode===id?"true":"false",onclick:function(){setMode(id);}},
+    navEl.appendChild(h("button",{class:"cat"+(cls||""),type:"button","aria-label":id==="stats"?null:ic+" "+nm+", "+pr,"aria-pressed":mode===id?"true":"false",onclick:function(){setMode(id);}},
       typeof ic==="string"?h("span",{class:"ic",text:ic}):ic,h("span",{class:"nm",text:nm}),pr==null?null:h("span",{class:"pr",text:pr})));
   }
-  btn("smart","All","Smart review",(all.due+all.learn)+" due");
-  DECKS.forEach(function(d){btn(d.id,d.ic,d.name,pct(avgRecall(d.list,t)));});
-  btn("weak","Weak","Weak spots",sess.weak&&sess.weak.queue.length?sess.weak.queue.length+" left":null);
-  btn("test","Test","Test "+TEST_N,TESTS.length?pct(TESTS[TESTS.length-1][1]/TESTS[TESTS.length-1][2]):null);
+  btn("smart","Smart","Review",(all.due+all.learn)+" due");
+  btn("weak","Weak","Review",plural(weakCount(),"card"));
   btn("stats",h("span",{class:"hm","aria-hidden":"true"}),"Analytics",null," an");
-  var on=navEl.querySelector('[aria-pressed="true"]');if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 function stateLine(o,t){
   if(!o)return "New card";
@@ -277,18 +243,17 @@ function render(){
   renderNav();
   var m=mainEl;m.textContent="";
   if(mode==="stats"){renderStats(m);return;}
-  var t=now(),d=deckOf(mode),fx=fixed(),c=current(),tl=tally(scope()),dr=dayRec();
-  var title=mode==="smart"?"Smart review":mode==="weak"?"Weak spots":mode==="test"?"Test":d.ic+" · "+d.name;
+  var t=now(),fx=mode==="weak"?weak:null,c=current(),tl=tally(),dr=dayRec();
   if(fx){
-    var gone=fx.kind==="test"?fx.res.length:count(fx.done);
-    m.appendChild(bar("UPR2 · "+title+(fx.kind==="ahead"?" · review ahead":""),gone+" / "+fx.total+(fx.kind!=="test"&&count(fx.missed)?" · "+count(fx.missed)+" missed":"")));
+    var gone=count(fx.done);
+    m.appendChild(bar("UPR2 · Weak review",gone+" / "+fx.total+(count(fx.missed)?" · "+count(fx.missed)+" missed":"")));
     m.appendChild(meter(fx.total?gone/fx.total:0,gone+" of "+fx.total+" done"));
   }else{
     var nw=Math.min(tl.fresh,newLeft()),left=tl.due+tl.learn+nw;
-    m.appendChild(bar("UPR2 · "+title,tl.due+" due · "+tl.learn+" learning · "+nw+" new"));
+    m.appendChild(bar("UPR2 · Smart review",tl.due+" due · "+tl.learn+" learning · "+nw+" new"));
     m.appendChild(meter(dr[0]+left?dr[0]/(dr[0]+left):0,dr[0]+" answered today, "+left+" left"));
   }
-  if(!c){renderDone(m,fx,tl,d,t);return;}
+  if(!c){renderDone(m,fx,tl,t);return;}
   var o=S[c.id];
   m.appendChild(h("div",{class:"wfb",role:"status"},
     last?h("span",{class:last.know?"wok":"wsub",text:(last.know?"✓ ":"")+last.text}):h("span",{class:"wsub",text:"Say the answer out loud, then turn the card."})));
@@ -307,66 +272,38 @@ function render(){
   if(!flipped){
     m.appendChild(h("div",{class:"actions one"},h("button",{class:"big yes",type:"button",onclick:flip},h("kbd",{text:"Space"}),"Show the answer")));
   }else{
-    var yes=sched(o||null,true,t),inTest=fx&&fx.kind==="test";
+    var yes=sched(o||null,true,t);
     m.appendChild(h("div",{class:"actions"},
-      h("button",{class:"big",type:"button",onclick:function(){grade(false);}},h("kbd",{text:"N"}),"Don't know",h("small",{text:inTest?"counts as a miss":"back in 3 cards"})),
+      h("button",{class:"big",type:"button",onclick:function(){grade(false);}},h("kbd",{text:"N"}),"Don't know",h("small",{text:"back in 3 cards"})),
       h("button",{class:"big know",type:"button",onclick:function(){grade(true);}},h("kbd",{text:"Y"}),"Know",h("small",{text:yes.p===2?"back in "+span(yes.d-t):"once more this session"}))));
   }
   m.appendChild(h("div",{class:"under"},
     hist.length?h("button",{class:"quiet",type:"button",text:"Undo last",onclick:undo}):null,
-    mode==="smart"?h("button",{class:"quiet",type:"button",text:limitLabel(),title:"Switch between 25, 50, 100 and no limit",onclick:setLimit}):null,
-    fx&&fx.kind!=="ahead"?h("button",{class:"quiet",type:"button",text:fx.kind==="test"?"New test":"Rebuild list",onclick:startRound}):null));
+    mode==="smart"?h("button",{class:"quiet",type:"button",text:limitLabel(),title:"Switch between 25, 50, 100 and no limit",onclick:setLimit}):null));
 }
-function renderDone(m,fx,tl,d,t){
+function renderDone(m,fx,tl,t){
   var box=h("div",{class:"wdone"}),acts=[],dr=dayRec();
   function act(text,fn,main){acts.push(h("button",{class:"big"+(main?" yes":""),type:"button",text:text,onclick:fn}));}
-  if(fx&&fx.kind==="test"&&fx.total){
-    var right=fx.res.filter(function(r){return r[1];}).length;
-    box.className="lhpage";
-    box.appendChild(h("div",{class:"wdone utest"},h("div",{class:"prompt",text:right+" of "+fx.total+" known"}),
-      h("div",{class:"answer",text:pct(right/fx.total)+" on a random sample of all "+ALL.length+" cards"})));
-    box.appendChild(h("h2",{class:"lhh",text:"By section"}));
-    var reg=h("div",{class:"wreg ufix"});
-    DECKS.forEach(function(dk){
-      var n=0,k=0;fx.res.forEach(function(r){if(C[r[0]].deck===dk){n++;k+=r[1];}});
-      if(!n)return;
-      var bi=h("i");bi.style.width=(100*k/n)+"%";bi.style.background=heat(k/n);
-      reg.appendChild(h("div",{class:"wrr"},h("span",{class:"wrn",text:dk.ic+" · "+dk.name}),h("span",{class:"wmb","aria-hidden":"true"},bi),h("span",{class:"wmc",text:k+" of "+n})));
-    });
-    box.appendChild(reg);
-    var miss=fx.res.filter(function(r){return !r[1];});
-    if(miss.length){
-      box.appendChild(h("h2",{class:"lhh",text:"Missed"}));
-      var ol=h("ol",{class:"umiss"});
-      miss.forEach(function(r){var c=C[r[0]];ol.appendChild(h("li",null,h("span",{class:"q",text:c.q}),h("span",{class:"a",text:c.a})));});
-      box.appendChild(ol);
-      box.appendChild(h("div",{class:"lhnote",text:"Missed cards are now in learning and will come up first in Smart review."}));
-    }
-    m.appendChild(box);
-    act("New test",startRound,true);act("Smart review",function(){setMode("smart");});
-  }else if(fx&&fx.total){
+  if(fx&&fx.total){
     var again=Object.keys(fx.missed);
-    box.appendChild(h("div",{class:"prompt",text:"Round done"}));
+    box.appendChild(h("div",{class:"prompt",text:"Weak review done"}));
     box.appendChild(h("div",{class:"answer",text:(fx.total-again.length)+" of "+fx.total+" known first time"}));
     if(again.length)box.appendChild(h("div",{class:"wagain"},h("b",{text:"Needed another go: "}),again.map(function(id){return C[id].q;}).join(" · ")));
-    m.appendChild(box);
-    if(fx.kind==="weak")act("Build the next weak list",startRound,true);
-    act(fx.kind==="weak"?"Smart review":"Back to the section",function(){if(fx.kind==="weak")setMode("smart");else{delete sess[mode];cur=null;render();}},fx.kind!=="weak");
+    act("Smart review",function(){setMode("smart");},true);
+    act("Next weak list",startWeak);
   }else if(fx){
-    box.appendChild(h("div",{class:"prompt",text:"No weak spots yet"}));
+    box.appendChild(h("div",{class:"prompt",text:"Nothing weak yet"}));
     box.appendChild(h("div",{class:"hint",text:"This list is built from cards you have already answered. Start with Smart review."}));
-    m.appendChild(box);
     act("Smart review",function(){setMode("smart");},true);
   }else{
     var more=Math.min(25,tl.fresh);
-    box.appendChild(h("div",{class:"prompt",text:tl.seen===scope().length&&!tl.fresh?"Nothing due":"Done for now"}));
+    box.appendChild(h("div",{class:"prompt",text:tl.fresh?"Done for now":"Nothing due"}));
     box.appendChild(h("div",{class:"answer",text:dr[0]?plural(dr[0],"card")+" answered today · "+pct(dr[1]/dr[0])+" known":"Nothing answered yet today"}));
-    box.appendChild(h("div",{class:"hint",text:(tl.next?"Next review here in "+span(Math.max(MIN,tl.next-t))+". ":"")+(tl.fresh?tl.fresh+" cards not started"+(d?"":", and today's new cards are used up")+".":"")}));
-    m.appendChild(box);
-    if(!d&&more)act("Learn "+more+" more new cards",function(){bonus+=25;cur=null;render();},true);
-    if(d&&tl.seen)act("Review this section ahead",startAhead,true);
-    if(tl.seen||tally(ALL).seen)act("Drill weak spots",function(){delete sess.weak;setMode("weak");},!acts.length);
+    box.appendChild(h("div",{class:"hint",text:(tl.next?"Next review in "+span(Math.max(MIN,tl.next-t))+". ":"")+(tl.fresh?tl.fresh+" cards not started, and today's new cards are used up.":"")}));
+    if(more)act("Learn "+more+" more new cards",function(){bonus+=25;cur=null;render();},true);
+    if(tl.seen)act("Weak review",function(){setMode("weak");},!acts.length);
   }
+  m.appendChild(box);
   m.appendChild(h("div",{class:"actions"+(acts.length===1?" one":"")},acts[0],acts[1]));
   m.appendChild(h("div",{class:"under"},hist.length?h("button",{class:"quiet",type:"button",text:"Undo last",onclick:undo}):null,
     mode==="smart"?h("button",{class:"quiet",type:"button",text:limitLabel(),onclick:setLimit}):null));
@@ -401,7 +338,7 @@ function streak(){
   return n;
 }
 function renderStats(m){
-  var t=now(),page=h("div",{class:"lhpage"}),all=tally(ALL),cnt=[0,0,0,0,0],sum=0,sumSeen=0,ans=0,kn=0,ms=0;
+  var t=now(),page=h("div",{class:"lhpage"}),all=tally(),cnt=[0,0,0,0,0],sum=0,sumSeen=0,ans=0,kn=0,ms=0;
   m.appendChild(bar("UPR2 · Analytics",all.seen+" / "+ALL.length+" seen"));
   ALL.forEach(function(c){var o=S[c.id];cnt[stage(o)]++;if(o){var r=recall(o,t);sum+=r;sumSeen+=r;}});
   Object.keys(DAYS).forEach(function(k){ans+=DAYS[k][0];kn+=DAYS[k][1];ms+=DAYS[k][3];});
@@ -420,21 +357,21 @@ function renderStats(m){
     var n=0,s=0,c5=[0,0,0,0,0];d.list.forEach(function(c){var o=S[c.id];c5[stage(o)]++;if(o){n++;s+=recall(o,t);}});
     return {d:d,seen:n,p:n?s/n:null,all:s/d.list.length,cnt:c5};
   });
-  var worst=secs.filter(function(x){return x.seen>=5;}).sort(function(a,b){return a.p-b.p;})[0],weak=weakRows().filter(function(x){return x.w>WEAK_W;}).length;
+  var worst=secs.filter(function(x){return x.seen>=5;}).sort(function(a,b){return a.p-b.p;})[0],nweak=weakCount();
   var recent=Object.keys(DAYS).sort().slice(-7),rn=0;recent.forEach(function(k){rn+=DAYS[k][2];});
   var pace=recent.length?rn/recent.length:0,advice=[];
   if(!all.seen)advice.push("Start with Smart review. It teaches the cards in the order of the guide and brings each one back just before you would forget it.");
   else{
-    if(all.due+all.learn)advice.push(plural(all.due+all.learn,"card")+" due now. Clear them first: they are the ones closest to being forgotten.");
+    if(all.due+all.learn)advice.push("Start with the "+plural(all.due+all.learn,"card")+" due now: these are the closest to being forgotten.");
     if(worst&&worst.p<.85)advice.push("Weakest section: "+worst.d.ic+" · "+worst.d.name+" at "+pct(worst.p)+" recall on the cards you have seen.");
-    if(weak)advice.push(plural(weak,"card")+" on the weak list.");
+    if(nweak)advice.push(plural(nweak,"card")+" on the weak list.");
     var rate=recent.length>=2&&pace>=1?Math.round(pace):newLimit;   /* your own pace once there are two days to go on, the daily limit until then */
     if(all.fresh)advice.push(all.fresh+" cards not started."+(rate?" At "+rate+" new cards a day that is about "+plural(Math.ceil(all.fresh/rate),"more day")+".":""));
-    else if(!(all.due+all.learn))advice.push("Every card has been seen and nothing is due. Take a test to check the estimate.");
+    else if(!(all.due+all.learn))advice.push("Every card has been seen and nothing is due.");
   }
   page.appendChild(h("div",{class:"unext"},h("p",null,h("b",{text:"Do next. "}),advice.join(" ")),
-    h("button",{class:"big yes",type:"button",text:all.due+all.learn||!all.seen?"Smart review":"Take a test",onclick:function(){if(all.due+all.learn||!all.seen)setMode("smart");else{delete sess.test;setMode("test");}}}),
-    weak?h("button",{class:"big",type:"button",text:"Drill weak spots",onclick:function(){delete sess.weak;setMode("weak");}}):null));
+    h("button",{class:"big yes",type:"button",text:"Smart review",onclick:function(){setMode("smart");}}),
+    nweak?h("button",{class:"big",type:"button",text:"Weak review",onclick:function(){setMode("weak");}}):null));
 
   /* Sections: weakest first among those started; sections not started yet go last, in guide order. */
   page.appendChild(h("h2",{class:"lhh",text:"By section"}));
@@ -487,7 +424,7 @@ function renderStats(m){
         h("span",{class:"wmc",text:pct(x.r)+" · missed "+(x.o.n-x.o.k)+" of "+x.o.n})));
     });
     page.appendChild(list);
-    if(wr.length>15)page.appendChild(h("div",{class:"lhnote",text:"And "+(wr.length-15)+" more. Weak spots drills the worst "+WEAK_N+"."}));
+    if(wr.length>15)page.appendChild(h("div",{class:"lhnote",text:"And "+(wr.length-15)+" more. Weak review takes the worst "+WEAK_N+"."}));
   }
 
   /* Reviews coming up: today's bar includes everything already overdue. */
@@ -508,17 +445,6 @@ function renderStats(m){
   page.appendChild(h("h2",{class:"lhh",text:"Cards answered, last 14 days"}));
   page.appendChild(bars(ac,al,atip,13));
 
-  if(TESTS.length){
-    page.appendChild(h("h2",{class:"lhh",text:"Tests"}));
-    var tg=h("div",{class:"wreg ufix"});
-    TESTS.slice(-8).reverse().forEach(function(x){
-      var dt=new Date(x[0]),bi=h("i");bi.style.width=(100*x[1]/x[2])+"%";bi.style.background=heat(x[1]/x[2]);
-      tg.appendChild(h("div",{class:"wrr"},h("span",{class:"wrn",text:WD[dt.getDay()]+" "+dt.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]}),
-        h("span",{class:"wmb","aria-hidden":"true"},bi),h("span",{class:"wmc",text:x[1]+" of "+x[2]+" · "+pct(x[1]/x[2])})));
-    });
-    page.appendChild(tg);
-    page.appendChild(h("div",{class:"lhnote",text:"A test is a random sample of all "+ALL.length+" cards, so its score is a direct check on the estimated recall at the top of this page."}));
-  }
   page.appendChild(h("div",{class:"lhnote",text:"Estimated recall is worked out from each card's history: it starts at 100% when you answer Know and falls as days pass, more slowly each time you get the card right. Cards not started count as 0% in the figure for all "+ALL.length+". Young is a memory good for under 3 days, strong for 3 to 10, mastered for 10 or more. Tap a numbered tile to see its card."}));
   if(all.seen||ans)page.appendChild(h("div",{class:"under"},h("button",{class:"quiet",type:"button",text:clearArm?"Tap again to erase all UPR2 history":"Clear history",onclick:clearAll})));
   m.appendChild(page);
@@ -542,7 +468,7 @@ window.UPR2={
     if(!isOpen){isOpen=true;document.addEventListener("keydown",onKey);}
     /* The side-menu button that was just clicked keeps the focus, and Space would press it again instead of turning the card. */
     var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("app"))ae.blur();
-    if(stale(mode)){startRound();return;}
+    if(stale()){startWeak();return;}
     render();
   },
   close:function(){
