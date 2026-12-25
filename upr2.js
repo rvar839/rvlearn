@@ -17,7 +17,7 @@ var DECKS=window.UPR2_DECKS||[];
 var KIND={T:"Term",C:"Code",F:"Formula",W:"Workflow",R:"Rule",X:"Compare",N:"Number",A:"Apply"},KORD=["T","C","F","W","R","X","N","A"];
 var KNOTE={T:"what a word means",C:"codes and file segments",F:"how a number is worked out",W:"steps in order and who does them",R:"what the software or the contract always does",X:"telling two things apart",N:"figures to quote",A:"worked cases"};
 var STAGE=["New","Learning","Young","Strong","Mastered"];
-var DAY=864e5,MIN=6e4,FIRST=2,WEAK_N=30,WEAK_W=.3;
+var DAY=864e5,MIN=6e4,FIRST=2,WEAK_W=.3;
 var LS_S="u2-cards",LS_D="u2-days",LS_N="u2-new";
 
 function hash(s){var x=5381;for(var i=0;i<s.length;i++)x=((x<<5)+x+s.charCodeAt(i))|0;return (x>>>0).toString(36);}
@@ -40,7 +40,6 @@ function h(tag,attrs){
   for(i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;el.appendChild(typeof c==="string"?document.createTextNode(c):c);}
   return el;
 }
-function count(o){return Object.keys(o).length;}
 function copy(o){var r={},k;for(k in o)r[k]=o[k];return r;}
 function pad(n){return n<10?"0"+n:""+n;}
 function pct(p){return Math.round(100*p)+"%";}
@@ -111,8 +110,8 @@ function span(ms){
 }
 
 /* ---------- what to ask ----------
-   Three screens only: Smart review, Weak review and Analytics. The page always opens on Smart review. */
-var mode="smart",weak=null,cur=null,flipped=false,shownAt=0,flipMs=0,tick=0,at={},hist=[],last=null,bonus=0,bonusDay="",peek=null,clearArm=false;
+   Two screens only: Smart review and Analytics. The page always opens on Smart review. */
+var mode="smart",cur=null,flipped=false,shownAt=0,flipMs=0,tick=0,at={},hist=[],last=null,bonus=0,bonusDay="",peek=null,clearArm=false;
 function newLeft(){
   if(!newLimit)return 1e9;
   if(bonusDay!==dayKey(now())){bonus=0;bonusDay=dayKey(now());}
@@ -143,8 +142,8 @@ function pick(){
   });
   return lc||due||(nw&&newLeft()>0?nw:null)||wait;
 }
-/* Weak review: the seen cards most likely to be forgotten, weighted up for lapses and recent misses. A card counts as
-   weak above WEAK_W; the list is the worst 30, and never fewer than 8 once that many cards have been seen. */
+/* The seen cards most likely to be forgotten, weighted up for lapses and recent misses. A card counts as weak above
+   WEAK_W. Analytics lists them; Smart review already brings them back through the schedule. */
 function weakRows(){
   var t=now(),rows=[];
   ALL.forEach(function(c){
@@ -155,24 +154,17 @@ function weakRows(){
   rows.sort(function(a,b){return b.w-a.w||a.c.n-b.c.n;});
   return rows;
 }
-function weakCount(){return weakRows().filter(function(x){return x.w>WEAK_W;}).length;}
-function startWeak(){
-  var ids=weakRows().filter(function(x,i){return x.w>WEAK_W||i<8;}).slice(0,WEAK_N).map(function(x){return x.c.id;});
-  weak={queue:ids,total:ids.length,done:{},missed:{}};
-  cur=null;flipped=false;last=null;render();
-}
 function current(){
   if(cur)return cur;
-  cur=mode==="weak"?(weak&&weak.queue.length?C[weak.queue[0]]:null):pick();
+  cur=pick();
   if(cur){shownAt=performance.now();flipMs=0;}
   return cur;
 }
 function flip(){if(!cur||flipped)return;flipped=true;flipMs=Math.min(6e4,Math.round(performance.now()-shownAt));render();}
 function grade(know){
   if(!cur||!flipped)return;
-  var t=now(),id=cur.id,prev=S[id]||null,dk=dayKey(t),dr=dayRec(),fx=mode==="weak"?weak:null;
-  hist.push({id:id,prev:prev?copy(prev):null,dk:dk,day:dr.slice(),mode:mode,tick:tick,at:copy(at),last:last,
-    fx:fx?{queue:fx.queue.slice(),done:copy(fx.done),missed:copy(fx.missed)}:null});
+  var t=now(),id=cur.id,prev=S[id]||null,dk=dayKey(t),dr=dayRec();
+  hist.push({id:id,prev:prev?copy(prev):null,dk:dk,day:dr.slice(),mode:mode,tick:tick,at:copy(at),last:last});
   if(hist.length>60)hist.shift();
   var a=sched(prev,know,t);
   a.t=prev&&prev.t?Math.round(prev.t*.7+flipMs*.3):flipMs;
@@ -180,11 +172,6 @@ function grade(know){
   dr[0]++;if(know)dr[1]++;if(!prev)dr[2]++;dr[3]+=Math.min(9e4,Math.round(performance.now()-shownAt));
   tick++;
   if(a.p===1)at[id]=tick+(a.st>=1?8:3);else delete at[id];
-  if(fx){
-    fx.queue.shift();
-    if(know)fx.done[id]=1;
-    else{fx.missed[id]=1;fx.queue.splice(Math.min(fx.queue.length,3),0,id);}
-  }
   last={know:know,text:know?(a.p===2?"Known. Back in "+span(a.d-t)+".":"Known. Once more later this session."):"Not yet. Back in 3 cards."};
   save();cur=null;flipped=false;render();
 }
@@ -192,18 +179,14 @@ function undo(){
   var u=hist.pop();if(!u)return;
   if(u.prev)S[u.id]=u.prev;else delete S[u.id];
   DAYS[u.dk]=u.day;tick=u.tick;at=u.at;last=u.last;mode=u.mode;
-  if(u.fx&&weak){weak.queue=u.fx.queue;weak.done=u.fx.done;weak.missed=u.fx.missed;}
   save();cur=C[u.id];flipped=false;shownAt=performance.now();render();
 }
 function setMode(m){
   var ae=document.activeElement;if(ae&&ae.blur&&navEl&&navEl.contains(ae))ae.blur();   /* so Space turns the card, not the rail button */
   if(m===mode)return;
   mode=m;cur=null;flipped=false;last=null;clearArm=false;
-  if(stale()){startWeak();return;}
   render();
 }
-/* A weak list that is finished or empty is rebuilt each time you come back to it. */
-function stale(){return mode==="weak"&&(!weak||!weak.queue.length);}
 function setLimit(){
   var opts=[25,50,100,0];newLimit=opts[(opts.indexOf(newLimit)+1)%opts.length];
   try{localStorage.setItem(LS_N,String(newLimit));}catch(e){}
@@ -212,7 +195,7 @@ function setLimit(){
 }
 function clearAll(){
   if(!clearArm){clearArm=true;render();return;}
-  clearArm=false;S={};DAYS={};weak=null;hist=[];at={};tick=0;bonus=0;peek=null;save();render();
+  clearArm=false;S={};DAYS={};hist=[];at={};tick=0;bonus=0;peek=null;save();render();
 }
 
 /* ---------- screens ---------- */
@@ -227,7 +210,6 @@ function renderNav(){
       typeof ic==="string"?h("span",{class:"ic",text:ic}):ic,h("span",{class:"nm",text:nm}),pr==null?null:h("span",{class:"pr",text:pr})));
   }
   btn("smart","Smart","Review",(all.due+all.learn)+" due");
-  btn("weak","Weak","Review",plural(weakCount(),"card"));
   btn("stats",h("span",{class:"hm","aria-hidden":"true"}),"Analytics",null," an");
 }
 function stateLine(o,t){
@@ -243,17 +225,11 @@ function render(){
   renderNav();
   var m=mainEl;m.textContent="";
   if(mode==="stats"){renderStats(m);return;}
-  var t=now(),fx=mode==="weak"?weak:null,c=current(),tl=tally(),dr=dayRec();
-  if(fx){
-    var gone=count(fx.done);
-    m.appendChild(bar("UPR2 · Weak review",gone+" / "+fx.total+(count(fx.missed)?" · "+count(fx.missed)+" missed":"")));
-    m.appendChild(meter(fx.total?gone/fx.total:0,gone+" of "+fx.total+" done"));
-  }else{
-    var nw=Math.min(tl.fresh,newLeft()),left=tl.due+tl.learn+nw;
-    m.appendChild(bar("UPR2 · Smart review",tl.due+" due · "+tl.learn+" learning · "+nw+" new"));
-    m.appendChild(meter(dr[0]+left?dr[0]/(dr[0]+left):0,dr[0]+" answered today, "+left+" left"));
-  }
-  if(!c){renderDone(m,fx,tl,t);return;}
+  var t=now(),c=current(),tl=tally(),dr=dayRec();
+  var nw=Math.min(tl.fresh,newLeft()),left=tl.due+tl.learn+nw;
+  m.appendChild(bar("UPR2 · Smart review",tl.due+" due · "+tl.learn+" learning · "+nw+" new"));
+  m.appendChild(meter(dr[0]+left?dr[0]/(dr[0]+left):0,dr[0]+" answered today, "+left+" left"));
+  if(!c){renderDone(m,tl,t);return;}
   var o=S[c.id];
   m.appendChild(h("div",{class:"wfb",role:"status"},
     last?h("span",{class:last.know?"wok":"wsub",text:(last.know?"✓ ":"")+last.text}):h("span",{class:"wsub",text:"Say the answer out loud, then turn the card."})));
@@ -281,32 +257,17 @@ function render(){
     hist.length?h("button",{class:"quiet",type:"button",text:"Undo last",onclick:undo}):null,
     mode==="smart"?h("button",{class:"quiet",type:"button",text:limitLabel(),title:"Switch between 25, 50, 100 and no limit",onclick:setLimit}):null));
 }
-function renderDone(m,fx,tl,t){
-  var box=h("div",{class:"wdone"}),acts=[],dr=dayRec();
-  function act(text,fn,main){acts.push(h("button",{class:"big"+(main?" yes":""),type:"button",text:text,onclick:fn}));}
-  if(fx&&fx.total){
-    var again=Object.keys(fx.missed);
-    box.appendChild(h("div",{class:"prompt",text:"Weak review done"}));
-    box.appendChild(h("div",{class:"answer",text:(fx.total-again.length)+" of "+fx.total+" known first time"}));
-    if(again.length)box.appendChild(h("div",{class:"wagain"},h("b",{text:"Needed another go: "}),again.map(function(id){return C[id].q;}).join(" · ")));
-    act("Smart review",function(){setMode("smart");},true);
-    act("Next weak list",startWeak);
-  }else if(fx){
-    box.appendChild(h("div",{class:"prompt",text:"Nothing weak yet"}));
-    box.appendChild(h("div",{class:"hint",text:"This list is built from cards you have already answered. Start with Smart review."}));
-    act("Smart review",function(){setMode("smart");},true);
-  }else{
-    var more=Math.min(25,tl.fresh);
-    box.appendChild(h("div",{class:"prompt",text:tl.fresh?"Done for now":"Nothing due"}));
-    box.appendChild(h("div",{class:"answer",text:dr[0]?plural(dr[0],"card")+" answered today · "+pct(dr[1]/dr[0])+" known":"Nothing answered yet today"}));
-    box.appendChild(h("div",{class:"hint",text:(tl.next?"Next review in "+span(Math.max(MIN,tl.next-t))+". ":"")+(tl.fresh?tl.fresh+" cards not started, and today's new cards are used up.":"")}));
-    if(more)act("Learn "+more+" more new cards",function(){bonus+=25;cur=null;render();},true);
-    if(tl.seen)act("Weak review",function(){setMode("weak");},!acts.length);
-  }
+function renderDone(m,tl,t){
+  var box=h("div",{class:"wdone"}),dr=dayRec(),more=Math.min(25,tl.fresh);
+  box.appendChild(h("div",{class:"prompt",text:tl.fresh?"Done for now":"Nothing due"}));
+  box.appendChild(h("div",{class:"answer",text:dr[0]?plural(dr[0],"card")+" answered today · "+pct(dr[1]/dr[0])+" known":"Nothing answered yet today"}));
+  box.appendChild(h("div",{class:"hint",text:(tl.next?"Next review in "+span(Math.max(MIN,tl.next-t))+". ":"")+(tl.fresh?tl.fresh+" cards not started, and today's new cards are used up.":"")}));
   m.appendChild(box);
-  m.appendChild(h("div",{class:"actions"+(acts.length===1?" one":"")},acts[0],acts[1]));
+  m.appendChild(h("div",{class:"actions one"},
+    more?h("button",{class:"big yes",type:"button",text:"Learn "+more+" more new cards",onclick:function(){bonus+=25;cur=null;render();}})
+        :h("button",{class:"big",type:"button",text:"Analytics",onclick:function(){setMode("stats");}})));
   m.appendChild(h("div",{class:"under"},hist.length?h("button",{class:"quiet",type:"button",text:"Undo last",onclick:undo}):null,
-    mode==="smart"?h("button",{class:"quiet",type:"button",text:limitLabel(),onclick:setLimit}):null));
+    h("button",{class:"quiet",type:"button",text:limitLabel(),onclick:setLimit})));
 }
 
 /* ---------- analytics ---------- */
@@ -357,21 +318,19 @@ function renderStats(m){
     var n=0,s=0,c5=[0,0,0,0,0];d.list.forEach(function(c){var o=S[c.id];c5[stage(o)]++;if(o){n++;s+=recall(o,t);}});
     return {d:d,seen:n,p:n?s/n:null,all:s/d.list.length,cnt:c5};
   });
-  var worst=secs.filter(function(x){return x.seen>=5;}).sort(function(a,b){return a.p-b.p;})[0],nweak=weakCount();
+  var worst=secs.filter(function(x){return x.seen>=5;}).sort(function(a,b){return a.p-b.p;})[0];
   var recent=Object.keys(DAYS).sort().slice(-7),rn=0;recent.forEach(function(k){rn+=DAYS[k][2];});
   var pace=recent.length?rn/recent.length:0,advice=[];
   if(!all.seen)advice.push("Start with Smart review. It teaches the cards in the order of the guide and brings each one back just before you would forget it.");
   else{
     if(all.due+all.learn)advice.push("Start with the "+plural(all.due+all.learn,"card")+" due now: these are the closest to being forgotten.");
     if(worst&&worst.p<.85)advice.push("Weakest section: "+worst.d.ic+" · "+worst.d.name+" at "+pct(worst.p)+" recall on the cards you have seen.");
-    if(nweak)advice.push(plural(nweak,"card")+" on the weak list.");
     var rate=recent.length>=2&&pace>=1?Math.round(pace):newLimit;   /* your own pace once there are two days to go on, the daily limit until then */
     if(all.fresh)advice.push(all.fresh+" cards not started."+(rate?" At "+rate+" new cards a day that is about "+plural(Math.ceil(all.fresh/rate),"more day")+".":""));
     else if(!(all.due+all.learn))advice.push("Every card has been seen and nothing is due.");
   }
   page.appendChild(h("div",{class:"unext"},h("p",null,h("b",{text:"Do next. "}),advice.join(" ")),
-    h("button",{class:"big yes",type:"button",text:"Smart review",onclick:function(){setMode("smart");}}),
-    nweak?h("button",{class:"big",type:"button",text:"Weak review",onclick:function(){setMode("weak");}}):null));
+    h("button",{class:"big yes",type:"button",text:"Smart review",onclick:function(){setMode("smart");}})));
 
   /* Sections: weakest first among those started; sections not started yet go last, in guide order. */
   page.appendChild(h("h2",{class:"lhh",text:"By section"}));
@@ -424,7 +383,7 @@ function renderStats(m){
         h("span",{class:"wmc",text:pct(x.r)+" · missed "+(x.o.n-x.o.k)+" of "+x.o.n})));
     });
     page.appendChild(list);
-    if(wr.length>15)page.appendChild(h("div",{class:"lhnote",text:"And "+(wr.length-15)+" more. Weak review takes the worst "+WEAK_N+"."}));
+    if(wr.length>15)page.appendChild(h("div",{class:"lhnote",text:"And "+(wr.length-15)+" more. Smart review brings them back as they come due."}));
   }
 
   /* Reviews coming up: today's bar includes everything already overdue. */
@@ -468,7 +427,6 @@ window.UPR2={
     if(!isOpen){isOpen=true;document.addEventListener("keydown",onKey);}
     /* The side-menu button that was just clicked keeps the focus, and Space would press it again instead of turning the card. */
     var ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains("app"))ae.blur();
-    if(stale()){startWeak();return;}
     render();
   },
   close:function(){
