@@ -2,7 +2,7 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has six sections, picked from the side menu (a row of tabs on a narrow screen):
+The site has seven sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
@@ -10,8 +10,9 @@ The site has six sections, picked from the side menu (a row of tabs on a narrow 
 4. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
 5. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
 6. **UPR2**: 400 flip cards on underpayment recovery, answered Know or Don't know, with spaced repetition.
+7. **CDIPQB**: 400 flip cards for the AHIMA CDIP exam, with Smart Review and an Analytics page that gives a confidence score.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner), `cdip.js` (CDIP Top 250), and `upr2.js` with `upr2-cards.js` (UPR2).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner), `cdip.js` (CDIP Top 250), `upr2.js` with `upr2-cards.js` (UPR2), and `cdipqb.js` with `cdipqb-cards.js` (CDIPQB).
 
 ## Vayu Learn: how it plays
 
@@ -115,6 +116,30 @@ Each seen card has a stability in days: the gap after which recall is expected t
 - Young is a stability under 3 days, strong is 3 to 10, mastered is 10 or more.
 
 History is kept in the browser's local storage (`u2-cards`, `u2-days`), so it stays on the device it was studied on. The cards are in `upr2-cards.js`, one row each: kind, front, back, why. A card's history is keyed by its section and a hash of its front, so rewording a front starts that card again. In the console, `UPR2.list()` lists every card and `UPR2.shift(3)` moves the page's clock three days on, for checking the schedule.
+
+## CDIPQB
+
+400 flip cards for the AHIMA CDIP exam, written from the two 140-question practice exams and answer rationales in AHIMA's *CDIP Exam Preparation* (2nd ed., 2023), in original wording, plus a wider list of common inpatient drugs and clinical indicators. It sits beside CDIP Top 250, which is a separate type-the-term game with its own history.
+
+- Ten decks across the five exam domains. Domain 1: Coding rules (54), POA, HACs and DRGs (32), Drugs and what they point to (78), Labs and record documents (25). Domain 2: Program and leadership (48). Domain 3: Query rules (35), Clinical indicators (48), How the questions are written (10). Domain 4: Metrics and math (34). Domain 5: Compliance (36).
+- Each card has a question, an answer and a short "why". Kinds: rule, term, drug, clinical, query, number, formula, apply (a worked case) and exam tactic.
+- Keys are the same as UPR2: Space turns the card, Y or right arrow for Know, N or left arrow for Don't know, U or Backspace to undo.
+- The rail has two items: **Smart Review** and **Analytics**. The page opens on Smart Review.
+- **Smart Review** picks the next card: cards just missed, then due reviews with the most forgotten first, then new cards up to the daily limit (25, 50, 100 or no limit; 50 to start). New cards come from every deck at once in proportion to its size and a yield weight (`y` in the card file), so no domain is left until last. When the queue is empty it offers 25 more new cards or a drill of the weakest 30.
+- Scheduling is the same as UPR2 (see above).
+
+### Confidence
+
+Analytics leads with one number from 0 to 100 and a line at 80.
+
+- For each card: the chance of still recalling it 7 days from now. Never seen is 0. In learning is 0.15, or 0.4 after one Know. Otherwise 0.9^((days since last answer + 7) / stability).
+- The cards are averaged within each exam domain, and the five domain figures are weighted by the domain's share of the exam (16.5%, 23.5%, 30%, 9.5%, 20.5%: the midpoints of AHIMA's published ranges).
+- **Ready** means 80 or more overall with every domain at 70 or more. A card known once scores about 0.69, twice on schedule about 0.86, so the line is reached when nearly every card has been known at least twice.
+- It measures how well this deck is known. It is not a predicted exam score.
+
+Under it: what to do next, four counts, each domain weakest first with a tile for every card (tap one to read it), the 12 weakest cards with their answers for a quick read, and confidence over the last 14 days.
+
+History is kept in the browser's local storage (`cq-cards`, `cq-days`, `cq-new`), so it stays on the device it was studied on. The cards are in `cdipqb-cards.js`, one row each: kind, front, back, why. CC and MCC designations, thresholds and query guidance change each fiscal year; check them against the current Official Guidelines. In the console, `CDIPQB.list()` lists every card, `CDIPQB.confidence()` gives the score and `CDIPQB.shift(3)` moves the page's clock three days on.
 
 ## History
 

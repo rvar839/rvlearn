@@ -307,6 +307,26 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 @media (max-width:719px){.utiles{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:559px){.ucard{padding:14px 16px;gap:10px}.uq{font-size:20px}.ua{font-size:19px;padding-top:10px}.uwhy{font-size:15px}.ustate{margin-left:0;flex-basis:100%}.big small{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.zegg,.zegg.gold,.zegg.crack,.zstars,.arcard,.zt.pop{animation:none}}
+/* ---------- CDIPQB (cdipqb.js): the same cards as UPR2, plus a confidence panel in Analytics ---------- */
+.cqask{display:block;margin-top:10px;font-family:var(--body);font-size:14px;font-weight:400;color:var(--muted)}
+.cqconf{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.cqconf.ok{border-color:var(--good)}
+.cqnum{font-family:var(--display);font-weight:700;font-size:68px;line-height:1;font-variant-numeric:tabular-nums}
+.cqnum small{font-size:17px;font-weight:500;color:var(--muted)}
+.cqbody{flex:1;min-width:250px;display:flex;flex-direction:column;gap:9px}
+.cqstat{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-weight:600;font-size:16px}
+.cqdelta{font-size:12.5px;font-weight:500;color:var(--muted)}.cqdelta.up{color:var(--good)}
+.cqtrack{position:relative;height:14px;margin-bottom:16px;border-radius:7px;background:var(--line)}
+.cqtrack i{display:block;height:100%;border-radius:7px}
+.cqtrack b{position:absolute;top:-4px;bottom:-4px;left:80%;width:2px;border-radius:1px;background:var(--ink)}
+.cqmark{position:absolute;top:19px;left:80%;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.cqtrack.sm{height:8px;margin-bottom:2px;border-radius:4px}.cqtrack.sm i{border-radius:4px}.cqtrack.sm b{top:-3px;bottom:-3px}
+.cqsub{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.cqtiles{grid-template-columns:repeat(4,1fr)}
+.cqdeck{margin-top:2px;font-size:12px;font-weight:600;color:var(--muted)}
+.cqweak{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4}
+.cqweak li span{display:block}.cqweak .q{font-weight:600}.cqweak .a{color:var(--good);font-weight:600}.cqweak .s{font-size:12px;color:var(--muted)}
+@media (max-width:719px){.cqnum{font-size:54px}.cqtiles{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -319,6 +339,7 @@ button{font:inherit;color:inherit;touch-action:manipulation}
   <button class="app" type="button" data-app="runner" aria-pressed="false"><span class="ai" aria-hidden="true">🏃</span><span>Alpha Runner</span></button>
   <button class="app" type="button" data-app="cdip" aria-pressed="false"><span class="ai" aria-hidden="true">🩺</span><span>CDIP Top 250</span></button>
   <button class="app" type="button" data-app="upr2" aria-pressed="false"><span class="ai" aria-hidden="true">🧾</span><span>UPR2</span></button>
+  <button class="app" type="button" data-app="cdipqb" aria-pressed="false"><span class="ai" aria-hidden="true">🎯</span><span>CDIPQB</span></button>
 </nav>
 <div class="work">
 <nav class="cats" id="cats" aria-label="Categories"></nav>
@@ -331,6 +352,8 @@ button{font:inherit;color:inherit;touch-action:manipulation}
 <script src="mapclick.js?v=1"></script>
 <script src="upr2-cards.js?v=1"></script>
 <script src="upr2.js?v=2"></script>
+<script src="cdipqb-cards.js?v=1"></script>
+<script src="cdipqb.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -350,9 +373,9 @@ function isNumeral(L){return /^n\d$/.test(L);}
 function lab(L){return isNumeral(L)?L.slice(1):L;}
 var cat=SETS[0],rounds={},s=null,view="play",clearArm=false;
 /* The side menu. "vayu" is this letters and numbers game. The other sections live in their own files (world.js, cdip.js,
-   games.js, mapclick.js and upr2.js) and draw into the same two boxes (the category rail and the main area); each offers open(rail, main) and close().
+   games.js, mapclick.js, upr2.js and cdipqb.js) and draw into the same two boxes (the category rail and the main area); each offers open(rail, main) and close().
    While one of them is open this game ignores the keyboard. */
-var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP",runner:"AlphaRunner",mapclick:"MapClick",upr2:"UPR2"};
+var app="vayu",MODS={world:"WorldCountries",cdip:"CDIP",runner:"AlphaRunner",mapclick:"MapClick",upr2:"UPR2",cdipqb:"CDIPQB"};
 function setApp(a){
   if(a===app||lbusy)return;
   if(a!=="vayu"&&!(MODS[a]&&window[MODS[a]]))return;
