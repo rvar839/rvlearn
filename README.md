@@ -2,17 +2,18 @@
 
 Live at https://rvlearn.vibgen.com
 
-The site has seven sections, picked from the side menu (a row of tabs on a narrow screen):
+The site has eight sections, picked from the side menu (a row of tabs on a narrow screen):
 
 1. **Vayu Learn**: a rapid Y / N quiz for a young child learning capital letters and counting.
 2. **World Countries**: name the highlighted country on a map by typing it.
 3. **Map Click**: a timed game; tap the named country on a world map.
 4. **Alpha Runner**: a running game for the 26 capital letters; say the letter before the runner reaches the wall.
-5. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
-6. **UPR2**: 400 flip cards on underpayment recovery, answered Know or Don't know, with spaced repetition.
-7. **CDIPQB**: 400 flip cards for the AHIMA CDIP exam, with Smart Review and an Analytics page that gives a confidence score.
+5. **Addition**: a sum is shown; a child types the answer and presses Enter.
+6. **CDIP Top 250**: read a definition and type the term, for the AHIMA CDIP exam.
+7. **UPR2**: 400 flip cards on underpayment recovery, answered Know or Don't know, with spaced repetition.
+8. **CDIPQB**: 400 flip cards for the AHIMA CDIP exam, with Smart Review and an Analytics page that gives a confidence score.
 
-There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner), `cdip.js` (CDIP Top 250), `upr2.js` with `upr2-cards.js` (UPR2), and `cdipqb.js` with `cdipqb-cards.js` (CDIPQB).
+There is no build step and no backend. GitHub Pages serves the files from `main`: `index.html` (the page, its styles and Vayu Learn), `world.js` (World Countries), `countries-50m.json` (the map), `mapclick.js` and `mapclick.json` (Map Click), `games.js` (Alpha Runner), `addition.js` (Addition), `cdip.js` (CDIP Top 250), `upr2.js` with `upr2-cards.js` (UPR2), and `cdipqb.js` with `cdipqb-cards.js` (CDIPQB).
 
 ## Vayu Learn: how it plays
 
@@ -75,6 +76,21 @@ A full-size game for the 26 capital letters, in `games.js`. A grown-up plays alo
 - Saved as `ar-save`: best run, trophies, how often each letter was hit, the seconds per letter, and the last animal and villain. `ar-pics` remembers the list of picture files.
 
 The runner's pictures are in the `WORD` list at the top of `games.js`.
+
+## Addition
+
+Sums for a child with a keyboard, in `addition.js`. For now there is one set, **+1**: 1 + 1, 2 + 1 and so on up to 9 + 1.
+
+- The sum is shown with an empty box. He types the number and presses Enter. Nothing counts until Enter is pressed: typing the right number and waiting does nothing, and Enter on an empty box only shakes it.
+- The box takes digits only, two at most. Keys still reach it after a click somewhere else, so he never has to click back into it.
+- Right: the sum turns green with stars, its tile goes green and the next sum appears after a moment.
+- Wrong: the answer is shown ("2 + 1 = 3") with numbered dots that pop in one at a time to count together, the added one in another colour. He has to type that number and press Enter to carry on. The sum's tile goes red and it comes back two sums later until he answers it right.
+- The round ends when all nine tiles are green. Enter starts another round.
+- Under the sum: "Show the answer" (counts as a miss), "Order" (1 to 9 as listed, or mixed; 1 to 9 to start) and "Restart round".
+- On a touch screen with no keyboard an Enter button is shown, because a phone's number pad may have no Enter key.
+- Analytics shows a tile for each sum coloured red to green by the share of first answers that were right over the last 12 rounds, and the sums missed most with the last wrong number typed.
+
+History is kept in the browser's local storage (`ad-stats`), so it stays on the device. To add another set, such as +2, add a line to the `SETS` list at the top of `addition.js`; it appears in the rail next to +1.
 
 ## CDIP Top 250
 
